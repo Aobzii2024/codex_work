@@ -13,10 +13,14 @@ int main(){
    int count=heap.replaced;
    auto old=heap.data.empty()?0u:heap.data[0];
    auto key=rankKey(next15(state)%10001u,i);
+   if (i == 9450) {
+     assert(ticket(heap.data[1]) == 2796 && ticket(heap.data[3]) == 9307);
+   }
    offer(heap,key);
    if(heap.replaced!=count){
      last=i;
      if(i==9450){
+       assert(ticket(heap.data[1]) == 9307 && ticket(heap.data[3]) == 9450);
        assert(ticket(old)==123&&score(old)==9990&&score(key)==9996&&ticket(heap.data[0])==2796);
        std::cout<<"A2 replacement "<<heap.replaced<<" in="<<i<<" out="<<ticket(old)<<" new cutoff="<<ticket(heap.data[0])<<'\n';
      }

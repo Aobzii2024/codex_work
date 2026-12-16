@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>哪些信息值得留下？｜竞赛录取与游览校园</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#faf9f5;--ink:#142e32;--light:#4f6565;--green:#006959;--mint:#d8eee2;--warm:#9d441d;--line:#d3dfd8;--serif:Georgia,"Noto Serif CJK SC",SimSun,serif;--mono:Consolas,monospace}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.95 system-ui,"Microsoft YaHei",sans-serif}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:var(--warm)}
+header{border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:14px max(5vw,(100vw - 1020px)/2);gap:8px;font-size:14px}
+header b{font:700 17px var(--mono);color:var(--green)}header a,nav a{text-decoration:none}
+main{max-width:1056px;margin:auto;padding:0 26px}
+.hero{display:grid;grid-template-columns:1.45fr 1fr;align-items:center;padding:66px 0 56px;gap:26px}
+h1,h2,h3{font-family:var(--serif);margin:0;line-height:1.45;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,57px);letter-spacing:-.045em;margin:12px 0 20px}
+h2{font-size:clamp(26px,3.6vw,37px);margin:10px 0 21px}
+h3{font-size:23px;margin-top:38px}
+.hero p{font-size:18px;margin:0;color:var(--light);max-width:30em}
+.label,figcaption{font:bold 13px/1.6 var(--mono);color:var(--green);letter-spacing:.07em}
+svg{display:block;width:100%;height:auto}svg text{font-family:system-ui,sans-serif}
+nav{border-block:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;padding:15px 0;gap:9px;font-size:15px}
+nav em{font:14px var(--mono);color:var(--warm);margin-right:7px}
+article{max-width:742px;margin:auto;padding-bottom:50px}
+section{padding:64px 0 0;scroll-margin-top:12px}p{margin:14px 0 20px}
+article strong{color:#075d51}code,.formula{font: .91em/1.6 var(--mono);color:var(--green);overflow-wrap:anywhere}
+.formula{padding:14px 20px;background:#e9f0ea;border-left:3px solid var(--green);margin:22px 0}
+figure{margin:32px -34px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:24px 30px;box-shadow:0 7px 26px #12323706}
+figcaption,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+button,select{cursor:pointer;font:500 15px/1.5 system-ui;color:var(--ink);background:white;border:1px solid #bbcfca;border-radius:7px;padding:8px 15px}
+button:hover{border-color:var(--green);background:#eef8f4}
+button:disabled{cursor:default;opacity:.42}
+button[aria-pressed=true],.primary{color:white;background:var(--green);border-color:var(--green)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #cc782b;outline-offset:3px}
+input{accent-color:var(--green)}
+#heapDi{max-width:390px;margin:7px auto 12px}
+#story{min-height:5em;padding:16px 0 0;border-top:1px solid var(--line);font-size:16px;line-height:1.8}
+#heapNums{display:flex;gap:5px}#heapNums button{font:17px var(--mono);padding:7px 10px}
+#heapNums .past{background:var(--mint);border-color:transparent}
+.small,.link{font-size:14px;color:var(--light);line-height:1.8}
+.link{padding:8px 0 0}.link a{font:14px/2 var(--mono);margin-right:15px}
+details{background:#eff2eb;padding:12px 18px;margin:20px 0;border-radius:8px}
+summary{cursor:pointer;font-weight:600;color:#234d45}details p{margin-bottom:5px;font-size:16px}
+.tour{display:grid;grid-template-columns:1.45fr 1fr;align-items:center;gap:20px;margin:22px 0 0}
+#map{max-width:500px;margin:auto}
+#steps{width:100%;margin:15px 0}
+#place{font:bold 22px/1.45 var(--serif)}
+#reason{font-size:15px;line-height:1.8;min-height:6em;margin-top:10px}
+#walk{font-size:14px;line-height:1.9;margin:12px 0 0;color:#44585c}
+#walk div{margin:6px 0}#walk b{margin-right:12px;color:var(--green)}#walk div+div b{color:var(--warm)}
+#bits{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;margin-top:17px}
+#bits span{text-align:center;display:block;font:600 16px/2.2 var(--mono);color:#5d7276;background:#edf1f0;border-radius:5px}
+#bits small{display:block;font:11px/1.6 var(--mono);color:#58696b;background:white}
+#bits .on{background:#cbecdf;color:#005949}#bits .second{background:#fce1c5;color:var(--warm)}
+#bitNote{font-size:14px;margin-top:8px}
+aside{background:#112e32;color:#ecf6f1;padding:26px 32px;border-radius:12px;margin-top:30px}
+aside h3{margin:0 0 10px;color:#b5e8ce}aside p{font-size:16px;margin:0}
+footer{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:22px 0 46px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(max-width:850px){figure{margin-inline:0}.hero{padding:40px 0}.hero p{font-size:16px}}
+@media(max-width:680px){main{padding:0 17px}body{font-size:16px;line-height:1.85}header{font-size:13px}header b{font-size:15px}.hero{grid-template-columns:1fr;padding:30px 0 16px;gap:8px}.hero svg{max-width:258px;margin:auto}
+nav{font-size:13px;gap:4px}nav em{font-size:11px;margin-right:3px}
+section{padding-top:42px}figure{padding:16px 13px;margin:24px -4px}.tour{display:block;margin-top:8px}#reason{min-height:0}#place{margin-top:16px}
+#heapNums button{padding:6px 9px}#story{min-height:7em}#bits{gap:2px}#bits span{font-size:14px}
+button,select{padding:7px 10px;font-size:14px}.formula{font-size:13px;padding:10px}
+aside{padding:20px}h1{font-size:clamp(28px,8.2vw,42px)}.link a{margin-right:8px}}
+@media print{header,nav,button,select,input,footer,.link{display:none}figure{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+<header id="top"><b>A2 / B2</b>算法与数据结构设计<a href="code_explain.html">逐行读代码 ↗</a></header>
+<main>
+<div class="hero">
+<div><div class="label">解题笔记　/　竞赛录取 · 游览校园</div>
+<h1>哪些信息值得留下？</h1>
+<p>读完一万份成绩，我们只留下十个名额。走完校园里的两条路线，哪怕经过的地点完全一样，我们却得把两条都留下。为什么？</p></div>
+<svg viewBox="0 0 380 230" role="img" aria-label="左侧是只保留三个候选的小根堆，右侧两条路线以不同顺序经过同一组点">
+<defs><pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.2" fill="#c4d5ce"/></pattern></defs>
+<rect width="380" height="230" rx="15" fill="url(#dots)"/>
+<path d="M37 140 88 65 139 140" fill="none" stroke="#38796e" stroke-width="3"/>
+<g fill="#f3f5ef" stroke="#006959" stroke-width="2"><circle cx="37" cy="140" r="21"/><circle cx="139" cy="140" r="21"/></g>
+<circle cx="88" cy="65" r="25" fill="#006959"/>
+<g text-anchor="middle" font-weight="700" fill="#195d51" font-size="19"><text x="37" y="147">7</text><text x="139" y="147">6</text><text x="88" y="72" fill="white">4</text></g>
+<g fill="none" stroke-width="3.5" stroke-linejoin="round"><path d="M220 120 260 47 308 144 345 67" stroke="#006959"/><path d="M220 120 308 144 260 47 345 67" stroke="#c26b36" stroke-dasharray="7 5"/></g>
+<g stroke="#204445" stroke-width="2.5" fill="#faf9f5"><circle cx="220" cy="120" r="9"/><circle cx="260" cy="47" r="9"/><circle cx="308" cy="144" r="9"/><circle cx="345" cy="67" r="9"/></g>
+<g font-size="14" text-anchor="middle" fill="#234f4a"><text x="88" y="202">保留前 K 名</text><text x="282" y="202">保留经过次序</text></g>
+</svg>
+</div>
+<nav><a href="#heap"><em>01</em>录取线</a><a href="#graph"><em>02</em>校门与终点</a><a href="#pair"><em>03</em>两趟怎么拼</a><a href="#proof"><em>04</em>如何验证</a></nav>
+<article>
+<section id="heap"><div class="label">01　/　A2</div><h2>下一名考生，只需要和谁比？</h2>
+<p>先把录取名额缩到三个。已经来了 7、4、6 分三个人。下一位得了 8 分，马上能判断应该替换 4 分。这个判断只需要知道<strong>当前候选中谁排在最后</strong>。如果每次都能立刻找到他，就省去了对所有人反复排位的工作。</p>
+<p>小根堆正好把最小的键放在根上。父节点不大于自己的孩子，左右两个孩子之间没有排名要求。收到第 K 项时一次建堆，之后才有一条可用的录取线。</p>
+<figure>
+<figcaption><span>试一试　/　只留三个名额</span><span id="heapNums"></span></figcaption>
+<svg id="heapDi" viewBox="0 0 340 180" role="img" aria-label="三名额候选区"></svg>
+<div id="story" aria-live="polite"></div>
+<div class="row"><button id="back">← 上一步</button><button id="reset">从头看</button><button id="forward" class="primary">读入 8 →</button></div>
+</figure>
+<h3>相同的分数，如何决定先后？</h3>
+<p>实际名单中，06914 和 07312 都是 99.99 分，前者排第 2，后者排第 3。我们用百分之一分为单位存储整数成绩，放在键的高 16 位。低 16 位写入反向考号。键值越大，排名越靠前。</p>
+<div class="formula">key = (成绩整数 &lt;&lt; 16) | (65535 − 考号)</div>
+<p>两人的高位都是 9999，低位分别是 58621 和 58223。前者更大。只要分数相差 0.01 分，高位贡献就会相差 65536，足以压过低位的任何差距。</p>
+<details><summary>最后一位入选者，为什么最后排第 8？</summary>
+<p>第 69 次替换，09450 以 99.96 分挤掉了 99.90 分的 00123。堆重新调整后，最弱的候选变成 99.91 分的 02796。剩下 550 人都没能越过这条线。最终按键降序排列，09450 在四位同为 99.96 分的人里考号最大，排在这一组末尾，也就是总排名第 8。</p></details>
+<h3>从一万人到十亿个数</h3>
+<p>堆满以后，根代表当前第 K 名。后来者若不超过根，已经至少有 K 项不比它差。再往后读，录取线只可能保持或升高，这一项就可以永久舍弃。若它超过根，换掉最弱者并沿较小的孩子下沉，前 K 项仍全部在堆里。这也解释了为什么一轮扫描就够。</p>
+<p>对纯数字，重复值按出现次数占名次。第 4 和第 5 项同为 1073741820，两个位置都保留。堆满后再遇到等于根的数字，即使替换也不会改变答案。</p>
+<p>设成功替换了 R 次，且 N ≥ K。读入和建堆合计 O(N)，替换合计 O(R log K)，最后整理 O(K log K)。十亿项中实际替换 13,791 次。1,000 个 32 位键只占 <strong>4,000 字节</strong>，这只计算候选元素，进程还需要容器和运行库等空间。</p>
+<div class="link">对照源码　<a href="code_explain.html#top.h:27">排名键 ↗</a><a href="code_explain.html#top.cpp:15">下沉 ↗</a><a href="code_explain.html#top.cpp:38">接收新键 ↗</a><a href="code_explain.html#top.cpp:50">降序整理 ↗</a></div>
+</section>
+<section id="graph"><div class="label">02　/　B2</div><h2>走到校门，旅程就结束了吗？</h2>
+<p>看单次游览的第 45 条路线。从西门进入，经教学楼、办公楼，第四站就到了南门。如果一看见校门就结束，只走过了两个景点，后面七个景点全被漏掉。</p>
+<p>原图有四座校门、九个景点和 23 条无向道路。单次路线要求从一座门走到另一座门，走完九个景点，全程不重复顶点。<strong>校门也可以是中途的一站。</strong>拖动进度，看看从南门再走出去会发生什么。</p>
+<figure id="walkFigure">
+<figcaption>校园实走　/　单次游览<select id="route" aria-label="选择单次路线"><option value="45">路线 45 · 中途过门</option><option value="6">路线 6 · 任务书示例</option></select></figcaption>
+<div class="tour">
+<svg id="map" viewBox="0 0 480 434" role="img" aria-label="原图的道路与已经走过的路线"></svg>
+<div><div id="place" aria-live="polite"></div><div id="reason"></div>
+<input id="steps" aria-label="走到第几站" type="range" min="1">
+<div class="row"><button id="prev">← 上一站</button><button class="primary" id="next">下一站 →</button></div></div>
+</div><div id="walk"></div>
+</figure>
+<h3>搜索只在这一条路上做标记</h3>
+<p>当前路线像一叠按顺序放好的站牌。选中一个没到过的邻点，就把它压到末尾，沿新路线继续走。走尽以后弹出这个点，回到岔口试别的路。代码里 <code>path</code> 由各层共享，需要主动弹出。访问掩码按值传递，返回上一层时自然恢复。</p>
+<p>每到一站，先看现在能否交卷。若终点是编号更大的门且九个景点齐全，就保存一份路径。无向路径反过来走也成立，因此规定小编号端点在前，两个方向只记录一次。</p>
+<p>接着才看要不要继续。若还没访问的门里已经没有比起点编号更大的门，任何延伸都得不到新的规范终点，此时停止。这个次序很重要，最后一个可用的出口恰好也可能让路线成立。</p>
+<div class="link">对照源码　<a href="code_explain.html#campus.cpp:34">DFS 入口 ↗</a><a href="code_explain.html#campus.cpp:40">保存单次路线 ↗</a><a href="code_explain.html#campus.cpp:53">停止条件 ↗</a><a href="code_explain.html#campus.cpp:63">回溯 ↗</a></div>
+</section>
+<section id="pair"><div class="label">03　/　B2</div><h2>两趟怎么拼，才能一站也不重走？</h2>
+<p>两趟各有两个不同的校门端点，彼此又不能共用顶点，四座门刚好分完。只要某一趟中间又穿过一座门，另一趟就凑不出两个端点。所以，搜索时可以顺手收下只经过两座门的路径，作为配对候选。</p>
+<p>每组里恰有一趟经过北门。把它固定在前，就消除了交换两趟带来的重复。原图分出 217 条含北门候选和 232 条其余候选，总共检查 217 × 232 = 50,344 对。</p>
+<figure>
+<figcaption>两趟互补　/　地点编号与覆盖情况
+<span class="row" id="choose"><button data-p="6">方案 6</button><button data-p="2">方案 2</button><button data-p="9">方案 9</button></span></figcaption>
+<div class="tour"><svg id="pairMap" viewBox="0 0 480 434" role="img" aria-label="第一趟用实线，第二趟用虚线"></svg>
+<div><div class="label">第一趟 · 实线</div><p id="first"></p><div class="label" style="color:#9d441d">第二趟 · 虚线</div><p id="second"></p></div></div>
+<div id="bits" aria-label="顶点编号从 12 到 0，下方的 1 或 2 表示哪一趟经过该点"></div>
+<div class="small">上方是顶点编号，下方的 1、2 表示经过它的趟次。</div>
+<div id="bitNote" aria-live="polite"></div>
+</figure>
+<p>第 i 位亮起表示去过编号 i 的地点。13 位全亮是 8191。把第一趟的掩码与 8191 做异或，第一趟走过的位置变成 0，其他位置变成 1。第二趟恰好等于这个结果时，两趟既不重叠又没有遗漏。</p>
+<div class="formula">第二趟掩码 == (8191 ^ 第一趟掩码)</div>
+<h3>再切换一次方案 2 和方案 9</h3>
+<p>试着只盯住体育场和计算机学科楼。第一趟经过这两处的先后对调了，下方的覆盖格却纹丝不动。掩码只回答去过哪些地点，题目还要求写出怎么走。因此每条路线同时保留 <code>mask</code> 和 <code>nodes</code>。这里要保留两份答案。</p>
+<p>固定 13 个顶点时，一次互补检查只涉及整数运算。候选组之间仍要逐对判断，搜索也仍需枚举简单路径。地图扩大后，候选与输出的数量可能急剧增加。</p>
+<div class="link">对照源码　<a href="code_explain.html#campus.h:39">路径结构 ↗</a><a href="code_explain.html#campus.cpp:44">候选分组 ↗</a><a href="code_explain.html#campus.cpp:83">互补配对 ↗</a></div>
+</section>
+<section id="proof"><div class="label">04　/　回到实验</div><h2>怎么知道答案没有变？</h2>
+<p><strong>A2 核对每个名次。</strong>万人选十用原始成绩和考号独立排序。十亿取千再对照旧版的全部 1,000 个位置，连重复项也逐一核查。只看第 1 名和第 1,000 名，发现不了中间某项少出现了一次。</p>
+<p><strong>B2 核对每条路线。</strong>独立枚举检查相邻地点是否真的有路、顶点是否重复、两趟是否完整覆盖。原图得到 45 条单次路线和 10 组方案。封闭体育场与三食堂之间的道路后，分别剩下 10 条和 4 组。让办公楼孤立，两类都应无解。</p>
+<details><summary>原有两组计时能说明什么？</summary>
+<p>Windows 11 归档中，固定 K = 10，N 从一万增到一千万，全量排序与手写堆的均值耗时比从 31.21 增至 55.78。两边共用事先生成的输入。这个倍数不能直接用来预测十亿项整次运行的用时。</p>
+<p>对同一批校园候选，访问数组每轮平均 57.378 微秒，位掩码 13.993 微秒，约为 4.10 倍的耗时比。这里测的是配对阶段，包含两边相同的结果读取过程，排除了前面的搜索。计时来自报告所用的原始实验记录。</p></details>
+<aside><h3>最后，换一个输入再问一次</h3><p>今天丢掉的东西，明天还有可能改变答案吗？低于录取线的成绩永远追不上，所以能丢。路线的先后顺序一旦删掉，就没法从地点集合中还原，所以要留。这个问题帮我们决定了每一份数据该存多久。</p></aside>
+<div class="link">核对入口　<a href="code_explain.html#tests/test_a2.cpp:256">A2 完整回归 ↗</a><a href="code_explain.html#tests/test_b2.cpp:155">B2 路线检查 ↗</a></div>
+</section>
+</article>
+<footer><a href="#top">回到开头 ↑</a><a href="code_explain.html">继续读逐行讲解 →</a></footer>
+</main>
+<script type="application/json" id="campus">{"names":["北门","南门","西门","东门","体育场","计算机学科楼","三食堂","二食堂","一食堂","图书馆","宿舍楼","教学楼","办公楼"],"edges":[[0,4],[0,5],[1,8],[1,11],[1,12],[2,5],[2,9],[2,11],[3,6],[3,7],[4,5],[4,6],[5,6],[5,9],[6,7],[7,9],[7,10],[8,10],[8,11],[9,10],[9,11],[10,11],[11,12]],"singles":{"6":[0,4,5,6,7,9,10,8,11,12,1],"45":[2,11,12,1,8,10,7,9,5,4,6,3]},"pairs":{"2":[[0,4,5,6,3],[1,12,11,8,10,7,9,2]],"6":[[0,4,6,5,9,2],[1,12,11,8,10,7,3]],"9":[[0,5,4,6,3],[1,12,11,8,10,7,9,2]]}}</script>
+<script>
+const $=id=>document.getElementById(id);
+const green='#006959',orange='#a44d21';
+const input=[7,4,6,8,6],frames=[[7],[7,4],[4,7,6],[6,7,8],[6,7,8],[8,7,6]];
+const notes=[
+ '刚读到 7。三个名额只用了一个，先按到达顺序放入数组。',
+ '4 加到末尾，仍有一个空位。现在还没有录取线，不能把 7 当作最低分。',
+ '6 补满最后一个名额。把 7 和较小的孩子 4 调整到正确位置，堆顶是 4。下一位只要超过 4 就能入选。',
+ '8 超过 4。移走 4，比较两个孩子 7 和 6，把较小的 6 提到根，再把 8 放进右边的空位。新录取线是 6。',
+ '再来一个 6，和堆顶相等。替换前后的三个值完全一样，可以直接跳过。此时堆内的值还没有按名次排列。',
+ '依次把堆顶的最小值放到有效区末尾，再修复缩短的堆。最终数组为 8、7、6，第一名在最前面。'
+];
+let frame=2;
+const txt=(x,y,s,size=17,color='#254145')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" font-weight="600" text-anchor="middle" fill="'+color+'">'+s+'</text>';
+function heap(i){
+ frame=i;
+ $('heapNums').innerHTML=input.map((x,j)=>'<button aria-label="读到第 '+(j+1)+' 个数 '+x+'" aria-pressed="'+(i===j)+'" class="'+(j<i?'past':'')+'">'+x+'</button>').join('');
+ [...$('heapNums').children].forEach((el,j)=>el.onclick=()=>heap(j));
+ const tree=i>=2&&i<=4;
+ const pos=tree?[[170,44],[74,140],[266,140]]:[[61,87],[170,87],[279,87]];
+ let svg=tree?'<path d="M74 140L170 44 266 140" fill="none" stroke="#9bb7b1" stroke-width="3"/>':'';
+ pos.forEach(([x,y],j)=>{
+  const value=frames[i][j],root=tree&&!j;
+  svg+='<circle cx="'+x+'" cy="'+y+'" r="28" fill="'+(root?green:value?'#e2f2ed':'#f4f4ef')+'" stroke="'+(value?green:'#bec8c4')+'" stroke-width="1.8"/>'+txt(x,y+8,value??'–',24,root?'white':green);
+  if(!tree)svg+=txt(x,y+53,i===5?'第 '+(j+1)+' 名':'下标 '+j,14);
+ });
+ if(tree)svg+=txt(260,49,'当前录取线',14,green);
+ $('heapDi').innerHTML=svg;$('story').textContent=notes[i];$('back').disabled=!i;
+ $('forward').textContent=i===5?'再来一次':i===4?'降序整理 →':'读入 '+input[i+1]+' →';
+}
+$('forward').onclick=()=>heap((frame+1)%6);$('back').onclick=()=>heap(frame-1);$('reset').onclick=()=>heap(0);heap(frame);
+const {names,edges,singles,pairs}=JSON.parse($('campus').textContent);
+const xy=[[211,27],[230,409],[46,203],[431,119],[319,52],[102,95],[307,119],[327,203],[338,352],[191,203],[321,279],[112,279],[72,358]];
+const line=(a,b,stroke,width,dash='')=>'<path fill="none" d="M'+xy[a].join(' ')+' L'+xy[b].join(' ')+'" stroke="'+stroke+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>';
+function map(id,a,b=[]){
+ let svg=edges.map(([x,y])=>line(x,y,'#c8d4d2',2.4)).join('');
+ for(const path of [a,b])path.slice(1).forEach((x,j)=>svg+=line(path[j],x,path===a?green:orange,5,path===a?'':'9 4'));
+ xy.forEach(([x,y],i)=>{
+  const color=a.includes(i)?green:b.includes(i)?orange:null;
+  const w=i===5?136:i<4?68:88;
+  svg+='<rect x="'+(x-w/2)+'" y="'+(y-17)+'" width="'+w+'" height="34" rx="'+(i<4?4:17)+'" fill="'+(color||'#f3f6f3')+'" stroke="'+(color||'#acbdb9')+'"/>'+txt(x,y+6,i+' '+names[i],16,color?'white':'#476161');
+ });
+ $(id).innerHTML=svg;
+}
+const fmt=p=>p.map(i=>names[i]).join(' → ');
+function route(reset=false){
+ const p=singles[$('route').value],s=$('steps');
+ s.max=p.length;if(reset)s.value=$('route').value==='45'?4:p.length;
+ const n=+s.value,a=p.slice(0,n),v=a.at(-1),count=a.filter(x=>x>=4).length;
+ map('map',a);$('place').textContent=names[v]+' · 第 '+n+' 站';
+ const tip=n===p.length?'景点齐全，终点门编号大于起点，可以收录。':n===1?'起点也要标记，避免以后再次走回。':v<4?'这里只是途经校门，还有 '+(9-count)+' 个景点。继续走向'+names[p[n]]+'。':count===9?'九个景点已齐。还需走到符合方向规则的校门。':'沿着真实道路，下一站是'+names[p[n]]+'。';
+ $('reason').textContent='已到 '+count+' / 9 个景点。'+tip;
+ $('prev').disabled=n===1;$('next').disabled=n===p.length;
+ $('walk').innerHTML='<div><b>已走 '+n+' / '+p.length+' 站</b>'+fmt(a)+'</div>';
+}
+$('steps').oninput=()=>route();$('route').onchange=()=>route(true);
+$('prev').onclick=()=>{$('steps').stepDown();route()};$('next').onclick=()=>{$('steps').stepUp();route()};route(true);
+const mask=p=>p.reduce((m,v)=>m|(1<<v),0);
+function pair(id){
+ const [a,b]=pairs[id];map('pairMap',a,b);
+ $('first').textContent=fmt(a);$('second').textContent=fmt(b);
+ $('bits').innerHTML=Array.from({length:13},(_,j)=>{const first=a.includes(12-j);return '<span class="'+(first?'on':'second')+'"><small>'+(12-j)+'</small>'+(first?1:2)+'</span>'}).join('');
+ $('bitNote').textContent='8191 ^ '+mask(a)+' = '+mask(b)+'。'+(id==='6'?'任务书示例，两趟分别覆盖 '+a.length+' 和 '+b.length+' 个顶点。':id==='2'?'从体育场走向计算机学科楼。对照方案 9，注意顺序。':'从计算机学科楼走向体育场。和方案 2 的覆盖集合相同。');
+ for(const el of $('choose').children)el.setAttribute('aria-pressed',el.dataset.p===id);
+}
+for(const el of $('choose').children)el.onclick=()=>pair(el.dataset.p);pair('6');
+</script>
+</html>

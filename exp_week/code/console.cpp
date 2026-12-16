@@ -54,16 +54,16 @@ void contest() {
     finish(heap);
     const double elapsed = micros(start);  // 在格式化与输出前结束计时
     std::cout << "\n  名次    考号       分数      同分按考号升序\n";
+    std::ostringstream row;  // 整张名单共用局部流，格式不影响别的菜单
     int place = 0;  // 已输出的名次
     for (const Key key : heap.data) {  // key 为录取者的排名键
         const unsigned mark = score(key);  // 成绩的整数刻度，分开打印整数和小数
-        std::ostringstream row;  // 局部格式确保补零只作用于考号和小数
         row << "  " << std::setw(3) << ++place << "    " << std::setfill('0')
             << std::setw(5) << ticket(key) << "     " << std::setfill(' ')
             << std::setw(3) << mark / 100 << '.' << std::setfill('0')
-            << std::setw(2) << mark % 100 << '\n';
-        std::cout << row.str();
+            << std::setw(2) << mark % 100 << std::setfill(' ') << '\n';
     }
+    std::cout << row.str();
     summary(heap, PEOPLE, elapsed);
 }
 

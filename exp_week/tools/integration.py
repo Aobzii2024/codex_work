@@ -57,8 +57,8 @@ if __name__ == "__main__":
             )
         else:
             t = t.replace(
-                "int main() {",
-                'int main() {\n    if (!require(false, "测试错误通道")) return 1;',
+                "int main() {\n    try {",
+                'int main() {\n    try {\n        require(false, "测试错误通道");',
                 1,
             )
         assert t != (code / "tests" / (name + ".cpp")).read_text("utf8")

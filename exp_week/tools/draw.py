@@ -8,6 +8,7 @@ import pymupdf as fitz
 from reportlab.pdfbase import pdfmetrics as fm
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
+from reportlab.lib.colors import HexColor
 
 here = Path(__file__).resolve().parent
 import os
@@ -49,7 +50,10 @@ def t(x, y, s, sz=20, f="s", align=0, col=0.02):
     c.saveState()
     c.translate(x, y)
     c.scale(1, -1)
-    c.setFillGray(col)
+    if isinstance(col, str):
+        c.setFillColor(HexColor(col))
+    else:
+        c.setFillGray(col)
     c.setFont(f, sz)
     [c.drawCentredString, c.drawString, c.drawRightString][align](0, -sz * 0.34, s)
     c.restoreState()
@@ -57,8 +61,12 @@ def t(x, y, s, sz=20, f="s", align=0, col=0.02):
 
 def line(*points, arr=1, stroke=1.65, gray=0.12, dash=False):
     c.saveState()
-    c.setStrokeGray(gray)
-    c.setFillGray(gray)
+    if isinstance(gray, str):
+        c.setStrokeColor(HexColor(gray))
+    else:
+        c.setStrokeGray(gray)
+        c.setFillGray(gray)
+
     c.setLineWidth(stroke)
     if dash:
         c.setDash(7, 5)
@@ -115,8 +123,8 @@ def module():
     start(880, 264)
     node(440, 27, 282, 44, "main.cpp　菜单分发")
     for x, test, k1, k2 in [
-        (220, "test_a2.cpp", "console.cpp　输入与录取结果", "top.cpp　流式筛选"),
-        (660, "test_b2.cpp", "tour.cpp　路线与邻接表", "campus.cpp　搜索与配对"),
+        (220, "test_a2.cpp", "console.cpp　输入与录取结果", "top.cpp　offer 流式筛选"),
+        (660, "test_b2.cpp", "tour.cpp　路线与邻接表", "campus.cpp　search 与配对"),
     ]:
         line((440, 49), (440, 66), (x, 66), (x, 84))
         node(x, 106, 354, 44, k1)
@@ -175,10 +183,10 @@ def campusflow():
     node(546, 146, 314, 72, "到达编号更大的门？", "d", 18)
     line((703, 146), (782, 146), (782, 162))
     t(737, 130, "是", 18)
-    node(782, 194, 184, 64, "分别检查单次解|与两趟候选条件|满足则记录", sz=18)
+    node(782, 194, 184, 64, "① 检查单次解|与两趟候选条件|满足则记录", sz=16.5)
     down(546, 182, 248, "否")
     line((782, 226), (782, 237), (546, 237), arr=0)
-    node(546, 287, 334, 78, "还有更大的未访门？", "d", 18)
+    node(546, 287, 334, 78, "② 有更大未访门？", "d", 18)
     down(546, 326, 357, "是")
     node(546, 390, 330, 66, "还有未访问的邻点？", "d", 18)
     line((713, 287), (794, 287), (794, 369))
@@ -211,16 +219,17 @@ def chart():
     t(751, 244, "轮次", 19, "s", 1)
     for j, ys in enumerate(groups.values()):
         pts = [(118 + i * 66, 36 + (1600 - y) * 0.21) for i, y in enumerate(ys)]
-        line(*pts, arr=0, dash=bool(j), stroke=2.1)
+        color = "#007969" if j else "#1B5B9A"
+        line(*pts, arr=0, dash=bool(j), stroke=2.5, gray=color)
         for x, y in pts:
-            c.setFillGray(j)
-            c.setStrokeGray(0.05)
+            c.setFillColor(HexColor("#FFFFFF" if j else color))
+            c.setStrokeColor(HexColor(color))
             c.setLineWidth(2)
             if j:
                 c.rect(x - 5, y - 5, 10, 10, fill=1)
             else:
                 c.circle(x, y, 5, fill=1)
-        t(738, pts[-1][1], "固定 N 系列" if j else "固定 K 系列", 19, "s", 1)
+        t(738, pts[-1][1], "固定 N 系列" if j else "固定 K 系列", 19, "s", 1, color)
     end("chart")
 
 
@@ -284,3 +293,90 @@ def mapgraph():
 
 
 mapgraph()
+
+
+# 对比图均直接标注数值，黑白打印时仍能按位置和文字辨别。
+ink, blue, teal, rust = "#18364F", "#1B5B9A", "#007969", "#A34B14"
+pale, sky, mint, sand = "#EEF2F5", "#E4EFFA", "#DEF3EE", "#FBEBDD"
+
+
+def block(x, y, width, height, fill, label="", color=ink):
+    c.setFillColor(HexColor(fill))
+    c.rect(x, y, width, height, fill=1, stroke=0)
+    if label:
+        t(x + width / 2, y + height / 2, label, 22, "h", col=color)
+
+
+def ranking():
+    start(870, 147)
+    for x, label in [(90, "考号"), (320, "高 16 位  /  成绩"), (583, "低 16 位  /  反向考号"), (783, "名次")]:
+        t(x, 17, label, 19, col=ink)
+    for y, ticket, rank in [(40, 6914, 2), (95, 7312, 3)]:
+        t(90, y + 22, f"{ticket:05}", 24, "h", col=ink)
+        block(190, y, 260, 44, pale, "9999")
+        block(453, y, 260, 44, mint if rank == 2 else sky, str(65535-ticket), teal if rank == 2 else blue)
+        t(783, y + 22, str(rank), 24, "h", col=ink)
+    end("ranking")
+
+
+def replacement():
+    # probe.cpp 记录的真实下沉路径。只显示发生变化的三个槽位。
+    start(860, 178)
+    for j, (index, before, after) in enumerate([
+        (0, "00123   99.90", "02796   99.91"),
+        (1, "02796   99.91", "09307   99.95"),
+        (3, "09307   99.95", "09450   99.96"),
+    ]):
+        x = 136 + 239 * j
+        t(x + 114, 17, "下标 " + str(index), 19, col=ink)
+        block(x, 40, 228, 50, sand if not j else pale, before, rust if not j else ink)
+        block(x, 115, 228, 50, mint if j == 2 else sky, after, teal if j == 2 else blue)
+        if j:
+            line((x + 55, 90), (x - 65, 114), stroke=1.8)
+    for y, label in [(65, "替换前"), (140, "替换后")]:
+        t(66, y, label, 21, col=ink)
+    end("replacement")
+
+
+def routes():
+    start(880, 120)
+    for i, seq in enumerate([(0, 4, 5, 6, 3), (0, 5, 4, 6, 3)]):
+        y = 4 + 60*i
+        t(65, y + 24, "方案 2" if not i else "方案 9", 21, col=ink)
+        for j, v in enumerate(seq):
+            fill, color = {4: (mint, teal), 5: (sky, blue)}.get(v, (pale, ink))
+            name = {0: "北门", 4: "体育场", 5: "计算机学科楼", 6: "三食堂", 3: "东门"}[v]
+            block(128 + 150*j, y, 146, 48, fill, name, color)
+    end("routes")
+
+
+def pair_times():
+    data = json.loads((here.parent / "stats.json").read_text("utf8"))
+    start(880, 315)
+    for value in range(0, 61, 15):
+        y = 252 - value * 3.7
+        line((68, y), (720, y), arr=0, stroke=1, gray=0.79)
+        t(53, y, str(value), 19, "h", 2, ink)
+    line((68, 22), (68, 252), (720, 252), arr=0)
+    for i in range(10):
+        t(99 + 65*i, 280, str(i+1), 20, "h", col=ink)
+    t(741, 280, "批次", 19, "s", 1, ink)
+    for key, label, color in [("ar", "访问数组", blue), ("ma", "位掩码", teal)]:
+        points = [(99 + 65*i, 252 - 3.7*v) for i,v in enumerate(data[key])]
+        line(*points, arr=0, stroke=2.5, gray=color, dash=key == "ma")
+        c.setStrokeColor(HexColor(color))
+        c.setFillColor(HexColor(color if key == "ar" else "#FFFFFF"))
+        c.setLineWidth(2)
+        for x,y in points:
+            if key == "ar":
+                c.circle(x, y, 5, fill=1)
+            else:
+                c.rect(x-5, y-5, 10, 10, fill=1)
+        t(741, points[-1][1], label, 21, "h", 1, color)
+    end("pairtimes")
+
+
+ranking()
+replacement()
+routes()
+pair_times()

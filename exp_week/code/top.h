@@ -45,7 +45,7 @@ inline unsigned score(Key key) {
 // 功能：推进一次线性同余状态并取其中的 15 位作为样本。
 // 参数：state 为输入输出参数，进入时是旧状态，返回时更新为下一状态。
 // 返回：当前状态第 16 至 30 位组成的 15 位无符号数。
-inline uint32_t next15(uint32_t &state) {
+inline uint32_t next15(uint32_t& state) {
     state = state * 214013u + 2531011u;
     return (state >> 16) & 32767u;
 }
@@ -53,7 +53,7 @@ inline uint32_t next15(uint32_t &state) {
 // 功能：连续推进两次状态，按先高后低拼接成一个 30 位样本。
 // 参数：state 为输入输出参数，返回时共推进两次线性同余状态。
 // 返回：第一次 next15 作为高 15 位、第二次 next15 作为低 15 位组成的样本。
-inline Key next30(uint32_t &state) {
+inline Key next30(uint32_t& state) {
     const Key high = next15(state);  // 先生成高 15 位
     const Key low = next15(state);   // 再生成低 15 位
     return (high << 15) | low;
@@ -80,13 +80,13 @@ struct TopK {
 // 功能：向候选集合送入一个新键，按流式策略维护当前最大的至多 K 项。
 // 参数：heap 为已构造且尚未 finish 的候选集合；key 为新到达的键。
 // 返回：无返回值。首次收满建堆为 O(K)，此后跳过为 O(1)，更优键替换为 O(1 + log K)。
-void offer(TopK &heap, Key key);
+void offer(TopK& heap, Key key);
 
 // 功能：将候选集合原地整理为降序序列。
 // 参数：heap 为已完成输入接收但尚未 finish 的候选集合。
 // 返回：无返回值；时间复杂度 O(K log K)。空集合和单项安全返回；
 //       调用后不得再 offer，除非重新初始化。
-void finish(TopK &heap);
+void finish(TopK& heap);
 
 // 功能：从固定种子生成 n 个 30 位样本，并以容量 k 完成流式 Top-K 筛选和整理。
 // 参数：seed 为初始随机状态；n 为待处理样本数，必须非负；k 为保留名额，必须为正。

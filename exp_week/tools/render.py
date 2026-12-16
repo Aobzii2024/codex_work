@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pymupdf as fitz
-import win32com.client as com
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
@@ -10,6 +9,8 @@ here.mkdir(exist_ok=True)
 
 
 def word(src, out):
+    import win32com.client as com
+
     app = com.DispatchEx("Word.Application")
     app.Visible = False
     app.DisplayAlerts = 0

@@ -1434,7 +1434,10 @@ def main():
                 ("tab-pair", "panel-pair"),
             ):
                 page.locator(f"#{tab_id}").click()
-                page.wait_for_timeout(60)
+                # 等待面板入场动画结束，避免变换中的亚像素误差影响尺寸判断。
+                page.locator(f"#{panel_id}").evaluate(
+                    "el => Promise.all(el.getAnimations().map(a => a.finished))"
+                )
                 result = page.evaluate(
                     """panelId => {
                         const panel = document.getElementById(panelId);

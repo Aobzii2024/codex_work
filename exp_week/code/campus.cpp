@@ -21,13 +21,9 @@ static const int EDGES[][2] = {
 // 按原图边表创建邻接表；无参数，返回每条道路均双向登记的图。
 Graph loadGraph() {
     Graph graph;                                      // 待返回的校园图
-    constexpr int edgeCount =
-        static_cast<int>(sizeof(EDGES) / sizeof(EDGES[0])); // 无向边总数
-    for (int edgeIndex = 0; edgeIndex < edgeCount; ++edgeIndex) { // edgeIndex：边表下标
-        const int first = EDGES[edgeIndex][0];        // 当前道路的一个端点
-        const int second = EDGES[edgeIndex][1];       // 当前道路的另一个端点
-        graph.adj[first].push_back(second);            // 从 first 到 second 的方向
-        graph.adj[second].push_back(first);            // 从 second 到 first 的方向
+    for (const auto& [u, v] : EDGES) {  // u、v 是同一条无向道路的两端
+        graph.adj[u].push_back(v);
+        graph.adj[v].push_back(u);
     }
     return graph;
 }
@@ -45,14 +41,11 @@ static void dfs(const Graph& graph, int start, int current, unsigned mask,
             result.singles.push_back(Path{path, mask});
         }
 
-        const unsigned endpointDoors =
-            (1u << start) | (1u << current); // 起点门与终点门组成的两位掩码
-        if ((mask & DOORS) == endpointDoors) { // 路径恰好只含两个端点门
-            if ((mask & (1u << NORTH)) != 0u) { // 包含北门的候选单独存放
-                result.northPaths.push_back(Path{path, mask});
-            } else {                            // 不含北门的候选单独存放
-                result.otherPaths.push_back(Path{path, mask});
-            }
+        const unsigned ends = (1u << start) | (1u << current);  // 两个端点
+        if ((mask & DOORS) == ends) {  // 中途没经过别的门，才有可能与另一趟配对
+            // 起点编号更小，含北门的候选必定从北门出发。
+            auto& group = start == NORTH ? result.northPaths : result.otherPaths;
+            group.push_back(Path{path, mask});
         }
     }
 
@@ -91,12 +84,12 @@ void matchPairs(Result& result) {
     result.pairs.clear();                   // 防止重复调用时保留旧方案
     result.comparisons = 0u;                // 每次配对都从零累计比较次数
 
-    for (const Path& northPath : result.northPaths) { // northPath：含北门的候选
-        const unsigned missing = ALL ^ northPath.mask; // 另一趟应覆盖的互补顶点集
-        for (const Path& otherPath : result.otherPaths) { // otherPath：不含北门的候选
+    for (const Path& a : result.northPaths) {  // a 为含北门的一趟
+        const unsigned missing = ALL ^ a.mask; // 另一趟应覆盖的互补顶点集
+        for (const Path& b : result.otherPaths) {  // b 为剩余候选中的一趟
             ++result.comparisons;
-            if (otherPath.mask == missing) {  // 掩码互补即无重叠且覆盖全部顶点
-                result.pairs.push_back(TourPair{northPath, otherPath});
+            if (b.mask == missing) {  // 掩码互补即无重叠且覆盖全部顶点
+                result.pairs.push_back({a, b});
             }
         }
     }

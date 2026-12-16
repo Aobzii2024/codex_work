@@ -11,7 +11,7 @@ parser.add_argument(
 )
 args = parser.parse_args()
 tools = Path(__file__).resolve().parent
-steps = ["bench", "draw", "report", "guide"]
+steps = ["bench", "draw", "guide", "report"]
 if args.word:
     steps += ["render", "check_report"]
 for step in steps:

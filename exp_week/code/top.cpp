@@ -3,88 +3,57 @@
 #include <cstddef>
 #include <stdexcept>
 
-// 功能：构造指定容量的空候选集合，并预分配恰好足够的候选元素空间。
-// 参数：k 为保留名额数，必须大于 0。
-// 返回：不返回；参数非法时抛出 std::invalid_argument。
-TopK::TopK(int k) : data(), capacity(k), replaced(0) {
+// 构造空候选区。k 是名额数，非正时拒绝构造。容量预留不会生成占位分数。
+TopK::TopK(int k) : capacity(k) {
     if (k <= 0) {
         throw std::invalid_argument("TopK 保留名额 k 必须大于 0");
     }
     data.reserve(static_cast<std::size_t>(k));
 }
 
-// 功能：用空穴法将键 key 下沉到小根堆中的正确位置。
-// 参数：data 为堆数组；root 为待修复子树的根下标；count 为有效堆长度；
-//       key 为待填入该子树的键，可以来自新输入或末尾元素。
-// 返回：无返回值；root 对应的子树恢复小根堆性质。
-static void sink(std::vector<Key> &data, int root, int count, Key key) {
-    // 下标从 0 开始，只有满足 root < count / 2 的节点才有孩子。
-    while (root < count / 2) {
-        int child = root * 2 + 1;  // 空位先指向左孩子，若有更小右孩子则改为右孩子
-        const std::size_t left_index = static_cast<std::size_t>(child);  // 左孩子下标
-        const std::size_t right_index = left_index + 1;  // 可能越界的右孩子下标
-        if (child + 1 < count && data[right_index] < data[left_index]) {
-            ++child;
+// 在 data 的前 count 项中下沉 key。root 是空位，两个子树已成堆，原地修复。
+static void sink(std::vector<Key>& data, std::size_t root, std::size_t count, Key key) {
+    while (root < count / 2) {  // 非叶节点至少有左孩子
+        std::size_t child = 2 * root + 1;  // 先选左孩子
+        if (child + 1 < count && data[child + 1] < data[child]) {
+            ++child;  // 有更小的右孩子，改选右侧
         }
-
-        const std::size_t child_index = static_cast<std::size_t>(child);  // 较小孩子下标
-        if (key <= data[child_index]) {
-            break;  // key 已不大于较小孩子，可停止下沉
-        }
-
-        // 较小孩子上移填洞，空位继续沿该孩子向下移动。
-        data[static_cast<std::size_t>(root)] = data[child_index];
+        if (key <= data[child]) break;
+        data[root] = data[child];  // 较小孩子上移，空位移到下一层
         root = child;
     }
-    data[static_cast<std::size_t>(root)] = key;  // 将待下沉键落入最终空位
+    data[root] = key;
 }
 
-// 功能：使用自底向上的线性建堆方法建立小根堆。
-// 参数：data 的前 count 项为待建堆元素，其余容量不作为有效元素。
-// 返回：无返回值；data 的前 count 项整体满足小根堆性质。
-static void build(std::vector<Key> &data, int count) {
-    // 从最后一个非叶节点向前调整；count 为 0 时初始 root 为 -1，循环直接跳过。
-    for (int root = count / 2 - 1; root >= 0; --root) {  // root 是当前子树根下标
-        const Key key = data[static_cast<std::size_t>(root)];  // 本棵子树待调整的原根
-        sink(data, root, count, key);
+// 原地建堆。data 包含所有待排键，从最后一个非叶节点向根修复。
+static void build(std::vector<Key>& data) {
+    for (std::size_t i = data.size() / 2; i > 0; --i) {  // i-1 是当前父节点
+        sink(data, i - 1, data.size(), data[i - 1]);
     }
 }
 
 // 功能：接收一个输入键，并在候选集合中维护当前最大的至多 K 项。
 // 参数：heap 为候选集合，调用前须由 TopK 构造且尚未 finish；key 为新输入键。
 // 返回：无返回值；heap.data 未满时追加，恰好收满时线性建堆，之后仅替换堆顶。
-void offer(TopK &heap, Key key) {
-    const int count = static_cast<int>(heap.data.size());  // 有效项数，最大为 int 型容量
-    if (count < heap.capacity) {
+void offer(TopK& heap, Key key) {
+    const auto limit = static_cast<std::size_t>(heap.capacity);  // 最多保留的键数
+    if (heap.data.size() < limit) {
         heap.data.push_back(key);
-        if (heap.data.size() == static_cast<std::size_t>(heap.capacity)) {
-            build(heap.data, heap.capacity);  // 候选第一次收满时建立小根堆
-        }
-        return;
+        if (heap.data.size() == limit) build(heap.data);
+    } else if (key > heap.data.front()) {  // 严格超过下界才换入
+        sink(heap.data, 0, limit, key);
+        ++heap.replaced;
     }
-
-    // 堆顶是当前入选者的最小键；相等时不替换，但重复值仍按原重数保留。
-    if (key <= heap.data[0]) {
-        return;
-    }
-    sink(heap.data, 0, heap.capacity, key);
-    ++heap.replaced;
 }
 
-// 功能：将小根堆原地排序为降序候选结果。
-// 参数：heap 为已送入全部输入、尚未 finish 的候选集合。
-// 返回：无返回值；heap.data 变为降序，之后再次使用须重新初始化。
-void finish(TopK &heap) {
-    const int count = static_cast<int>(heap.data.size());  // 有效项数，最大为 int 型容量
-    if (count < heap.capacity) {
-        build(heap.data, count);  // 输入不足 K 项时 offer 尚未触发建堆
-    }
-
-    // 每轮把最小堆顶移到未排序尾部，再缩小堆并修复根部空穴。
-    for (int end = count - 1; end > 0; --end) {  // end 是本轮最小键的终点
-        const Key last = heap.data[static_cast<std::size_t>(end)];  // 填补堆顶的原末项
-        heap.data[static_cast<std::size_t>(end)] = heap.data[0];
-        sink(heap.data, 0, end, last);
+// 输入完毕后，将 heap 原地整理成降序。再次筛选须新建候选区。
+void finish(TopK& heap) {
+    auto& data = heap.data;  // 与筛选阶段共用同一数组
+    if (data.size() < static_cast<std::size_t>(heap.capacity)) build(data);
+    for (std::size_t n = data.size(); n > 1; --n) {  // n 是尚未排好的堆长
+        const Key last = data[n - 1];  // 原末项稍后填回堆中
+        data[n - 1] = data.front();    // 最小值排在有效区末尾
+        sink(data, 0, n - 1, last);
     }
 }
 

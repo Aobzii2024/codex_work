@@ -1,41 +1,26 @@
 #include "top.h"
-
 #include <algorithm>
 #include <array>
 #include <chrono>
-#include <cstddef>
-#include <exception>
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <vector>
 
-// 功能：表示可被测试捕获的正确性失败，并携带失败用例说明。
-struct TestFailure {
-    std::string message;  // 具体失败用例及首个不一致位置
-};
+using Keys = std::vector<Key>;            // 测试输入或按名次排列的结果
+using Clock = std::chrono::steady_clock;  // 单调计时
+static_assert(PEOPLE == 10000 && PLACES == 10 && KEEP == 1000 && BILLION == 1000000000);
+static_assert(SEED == 42 && ID_BITS == 16 && ID_MASK == 65535);
+static_assert(std::is_constructible_v<TopK, int> && !std::is_convertible_v<int, TopK>);
 
-// 功能：立即报告并抛出指定失败用例。
-// 参数：message 为包含用例名称、期望值和实际值的说明。
-// 返回：不返回，总是抛出 TestFailure。
-[[noreturn]] static void fail(const std::string &message) {
-    throw TestFailure{message};
+// 条件 ok 不成立时，抛出带用例说明 message 的异常，交给 main 报告。
+static void expect(bool ok, const char* message) {
+    if (!ok) throw std::runtime_error(message);
 }
-
-// 功能：断言条件成立，否则抛出带用例说明的 TestFailure。
-// 参数：condition 为待检查条件；case_name 为当前用例名称。
-// 返回：无返回值；失败时不返回。
-static void expect(bool condition, const std::string &case_name) {
-    if (!condition) {
-        fail(case_name);
-    }
-}
-
-// 功能：用稳态时钟测量微秒数。
-using Clock = std::chrono::steady_clock;
 
 // 万人选十旧版基准的一条记录。
 struct ContestExpectation {
@@ -165,821 +150,187 @@ constexpr std::array<Key, KEEP> OLD_BILLION_TOP = {
     1073740827, 1073740827, 1073740826, 1073740825, 1073740823, 1073740822, 1073740821, 1073740820, 1073740820, 1073740819,
 };
 
-// 功能：检查两个键序列长度及每个位置是否完全一致。
-// 参数：actual 为待测结果；expected 为参考结果；case_name 为用例名称。
-// 返回：无返回值；首个差异会抛出 TestFailure。
-static void expectSameKeys(const std::vector<Key> &actual,
-                           const std::vector<Key> &expected,
-                           const std::string &case_name) {
-    if (actual.size() != expected.size()) {
-        fail(case_name + ": 长度不符，期望 " + std::to_string(expected.size()) +
-             "，实际 " + std::to_string(actual.size()));
-    }
-    for (std::size_t i = 0; i < expected.size(); ++i) {  // i 为当前比较下标
-        if (actual[i] != expected[i]) {
-            fail(case_name + ": 下标 " + std::to_string(i) + " 不符，期望 " +
-                 std::to_string(expected[i]) + "，实际 " +
-                 std::to_string(actual[i]));
+// 由 seed 生成 n 个原始键。两种计时方法共享这份只读输入。
+static Keys samples(int n, uint32_t seed = SEED) {
+    Keys input(static_cast<std::size_t>(n));  // 预先生成的测试样本
+    for (Key& x : input) x = next30(seed);   // x 是本次待填的元素
+    return input;
+}
+
+// 对小用例独立检查替换次数。input 是原序列，k 为名额，返回排序参考答案。
+static Keys check(const Keys& input, int k) {
+    TopK heap(k);  // 被测堆
+    Keys kept;     // 用线性查找追踪小输入的下界，不参与计时
+    int swaps = 0; // 收满后严格越过下界的次数
+    for (Key x : input) {  // 当前输入
+        offer(heap, x);
+        if (kept.size() < static_cast<std::size_t>(k)) {
+            kept.push_back(x);
+        } else {
+            auto worst = std::min_element(kept.begin(), kept.end());  // 当前下界位置
+            if (x > *worst) {
+                *worst = x;
+                ++swaps;
+            }
         }
     }
-}
-
-// 功能：检查键序列是否按非递增顺序排列。
-// 参数：values 为待检查序列；case_name 为用例名称。
-// 返回：无返回值；任意相邻项递增时抛出 TestFailure。
-static void expectDescending(const std::vector<Key> &values,
-                             const std::string &case_name) {
-    for (std::size_t i = 1; i < values.size(); ++i) {  // i 为相邻比较的右下标
-        if (values[i - 1] < values[i]) {
-            fail(case_name + ": 下标 " + std::to_string(i - 1) + " 与 " +
-                 std::to_string(i) + " 未保持降序");
-        }
-    }
-}
-
-// 功能：按正式随机规则生成可控输入，供算法测试和对照实验共享。
-// 参数：count 为样本数量且须非负；seed 为随机初始状态。
-// 返回：长度为 count、由 next30 依次生成的未排序样本。
-static std::vector<Key> generateSamples(int count, uint32_t seed) {
-    expect(count >= 0, "generateSamples: count 不能为负数");
-    std::vector<Key> samples;  // 保存生成的全部共享输入样本
-    samples.reserve(static_cast<std::size_t>(count));
-    uint32_t state = seed;  // 每次调用从给定种子重新开始，保证可复现
-    for (int i = 0; i < count; ++i) {  // i 为当前生成样本序号
-        samples.push_back(next30(state));
-    }
-    return samples;
-}
-
-// 功能：用标准排序生成 Top-K 独立参考结果。
-// 参数：input 为未排序输入；k 为保留数量且须大于 0。
-// 返回：降序排列的前 min(input.size(), k) 项。
-static std::vector<Key> sortTopReference(const std::vector<Key> &input, int k) {
-    expect(k > 0, "sortTopReference: k 必须大于 0");
-    std::vector<Key> sorted = input;  // 完整副本仅用于测试参考，不进入正式算法
+    finish(heap);
+    Keys sorted = input;  // 全量排序后只留实际存在的前 k 项
     std::sort(sorted.begin(), sorted.end(), std::greater<Key>());
-    const std::size_t kept =
-        std::min(static_cast<std::size_t>(k), sorted.size());  // 实际应保留的结果数
-    sorted.resize(kept);
+    sorted.resize(kept.size());
+    expect(heap.data == sorted && heap.replaced == swaps, "小样本结果或替换次数不符");
     return sorted;
 }
 
-// 功能：用独立候选表模拟严格大于门槛时的堆顶替换，核对 replaced 统计。
-// 参数：input 为输入序列；k 为保留数量且须大于 0。
-// 返回：按正式“严格大于当前最弱项才替换”规则得到的替换次数。
-static int countReplacedReference(const std::vector<Key> &input, int k) {
-    expect(k > 0, "countReplacedReference: k 必须大于 0");
-    std::vector<Key> selected;  // 当前保留的最多 k 项，不要求堆序
-    selected.reserve(std::min(static_cast<std::size_t>(k), input.size()));
-    int replacements = 0;  // 已发生的严格替换次数
-
-    for (const Key key : input) {  // key 为依次到达的候选输入键
-        if (selected.size() < static_cast<std::size_t>(k)) {
-            selected.push_back(key);
-            continue;
-        }
-        const auto weakest =
-            std::min_element(selected.begin(), selected.end());  // 当前候选中的最弱项
-        if (key > *weakest) {
-            *weakest = key;
-            ++replacements;
+// 无参数。检查编码、随机序列和边界行为，任一项不符即抛异常。
+static void boundaries() {
+    for (unsigned cents : {0u, 1u, 5000u, 9991u, 10000u}) {  // 百分之一分
+        for (unsigned id : {1u, 2u, 2796u, 9999u, 10000u}) { // 代表考号
+            const Key key = rankKey(cents, id);  // 编码后再反解
+            expect(score(key) == cents, "成绩反解错误");
+            expect(ticket(key) == id, "考号反解错误");
         }
     }
-    return replacements;
-}
+    const Keys ranked = {rankKey(9991,30), rankKey(0,1), rankKey(10000,10000),
+                         rankKey(9991,5), rankKey(10000,2), rankKey(5000,10000),
+                         rankKey(0,10000)};  // 零分、满分和同分
+    const Keys all = check(ranked, 7);  // 含所有极值的排序结果
+    expect(check(ranked, 5) == Keys(all.begin(), all.begin()+5), "截取前五名错误");
+    expect(ticket(all[0]) == 2 && ticket(all[2]) == 5 && ticket(all[5]) == 1, "同分规则错误");
 
-// 功能：对给定的内存输入逐项调用正式 offer/finish 接口。
-// 参数：input 为输入序列；k 为保留名额且须大于 0。
-// 返回：整理为降序并携带替换统计的 TopK。
-static TopK selectWithHeap(const std::vector<Key> &input, int k) {
-    TopK heap(k);  // 显式构造并预留 k 项候选空间
-    for (const Key key : input) {  // key 为送入正式实现的输入键
-        offer(heap, key);
+    uint32_t state = SEED;  // 逐步核对随机状态，防止取样次序改变
+    for (uint32_t expected : {11519557u,26255348u,1171099367u,1969769998u,1054043289u,2991586552u}) {
+        const Key value = next15(state);  // 本次抽样值
+        expect(state == expected && value == (expected / 65536 % 32768), "next15 错误");
     }
-    finish(heap);
-    return heap;
-}
+    expect(samples(3) == Keys{5734800,585561448,527020623}, "next30 拼接错误");
+    for (Key x : samples(1024)) expect(x < (1u << 30), "样本越界");
 
-// 功能：核对一次筛选的完整输出、降序性质、容量和替换次数。
-// 参数：input 为输入；k 为保留数量；case_name 为用例名称。
-// 返回：无返回值；任何不一致都会抛出 TestFailure。
-static void expectSelectionMatches(const std::vector<Key> &input, int k,
-                                   const std::string &case_name) {
-    const std::vector<Key> expected = sortTopReference(input, k);  // 排序参考
-    const int expected_replaced = countReplacedReference(input, k);  // 替换参考
-    const TopK actual = selectWithHeap(input, k);  // 待验证的正式堆实现
-
-    expect(actual.capacity == k, case_name + ": capacity 与请求不符");
-    expect(actual.replaced == expected_replaced, case_name + ": replaced 与参考不符");
-    expectSameKeys(actual.data, expected, case_name);
-    expectDescending(actual.data, case_name + ": 降序检查");
-}
-
-// 功能：验证 TopK 构造函数会拒绝非正容量。
-// 参数：k 为非法容量；case_name 为用例名称。
-// 返回：无返回值；未抛出 std::invalid_argument 时失败。
-static void expectInvalidTopK(int k, const std::string &case_name) {
-    bool caught = false;  // 标记是否捕获到预期异常
-    try {
-        (void)TopK(k);
-    } catch (const std::invalid_argument &) {
-        caught = true;
+    for (int k : {0, -3}) {  // 非法名额
+        try { TopK bad(k); } catch (const std::invalid_argument&) { continue; }
+        expect(false, "构造函数接受了非正名额");
     }
-    expect(caught, case_name);
-}
-
-// 功能：验证 streamTop 会拒绝非法 n 或 k。
-// 参数：n 为输入规模；k 为保留数量；case_name 为用例名称。
-// 返回：无返回值；未抛出 std::invalid_argument 时失败。
-static void expectInvalidStreamTop(int n, int k, const std::string &case_name) {
-    bool caught = false;  // 标记是否捕获到预期异常
-    try {
-        (void)streamTop(SEED, n, k);
-    } catch (const std::invalid_argument &) {
-        caught = true;
+    const int invalid[][2] = {{-1,5},{5,0},{-7,-2}};  // 非法输入量或名额
+    for (const auto& [n,k] : invalid) {
+        try { streamTop(SEED,n,k); } catch (const std::invalid_argument&) { continue; }
+        expect(false, "streamTop 接受了非法参数");
     }
-    expect(caught, case_name);
-}
+    check({}, 3);
+    for (int k : {1,2,3}) check({9,1,9}, k);  // 重复最大值、刚好收满
+    check({1,9,8}, 1);
+    check({3,1,2}, 5);
+    check({7,3,7,7,1}, 3);
+    for (int k : {10,32,40}) check(Keys(32,7), k);  // 全相等
+    Keys seq(64);  // 单调序列
+    std::iota(seq.begin(), seq.end(), 1u);
+    check(seq, 10);
+    std::reverse(seq.begin(), seq.end());
+    check(seq, 10);
+    Keys random = samples(4096, SEED+1);  // 复用原有随机边界用例
+    for (int k : {1,2,7,10,100,4096,5000}) check(random, k);
+    for (Key& x : random) x %= 17;  // 缩小取值范围，制造大量重复
+    check(random, 10);
+    check(random, 100);
 
-// 功能：核对常量、排名键编码解码、同分规则和成绩极值。
-// 参数：无参数。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void testConstantsAndRankKeys() {
-    static_assert(PEOPLE == 10000, "PEOPLE 常量错误");
-    static_assert(PLACES == 10, "PLACES 常量错误");
-    static_assert(KEEP == 1000, "KEEP 常量错误");
-    static_assert(BILLION == 1000000000, "BILLION 常量错误");
-    static_assert(SEED == 42u, "SEED 常量错误");
-    static_assert(ID_BITS == 16u, "ID_BITS 常量错误");
-    static_assert(ID_MASK == 65535u, "ID_MASK 常量错误");
-    static_assert(std::is_constructible<TopK, int>::value, "TopK(k) 必须可显式构造");
-    static_assert(!std::is_convertible<int, TopK>::value, "TopK(k) 必须禁止隐式转换");
-
-    const std::array<unsigned, 5> cents_values =
-        {{0u, 1u, 5000u, 9991u, 10000u}};  // 覆盖最低、最高及中间成绩档
-    const std::array<unsigned, 5> id_values =
-        {{1u, 2u, 2796u, 9999u, 10000u}};  // 覆盖小号、旧基准考号及边界考号
-
-    for (const unsigned cents : cents_values) {  // cents 为待编码成绩档
-        for (const unsigned id : id_values) {  // id 为待编码考号
-            const Key key = rankKey(cents, id);  // 待解码的排名键
-            expect(score(key) == cents, "rankKey/score 成绩往返不符");
-            expect(ticket(key) == id, "rankKey/ticket 考号往返不符");
-        }
-    }
-
-    const Key small_ticket_key = rankKey(9991u, 7u);  // 同分时较小考号的键
-    const Key large_ticket_key = rankKey(9991u, 8u);  // 同分时较大考号的键
-    expect(small_ticket_key > large_ticket_key, "同分时应小考号排在前面");
-
-    const Key lower_score_key = rankKey(9999u, 1u);  // 成绩低 0.01 分但考号最小
-    const Key higher_score_key = rankKey(10000u, 10000u);  // 成绩高 0.01 分但考号最大
-    expect(higher_score_key > lower_score_key, "成绩应优先于考号比较");
-
-    const Key lowest_score_key = rankKey(0u, 10000u);  // 最低成绩与最大考号组合
-    const Key highest_score_key = rankKey(10000u, 1u);  // 最高成绩与最小考号组合
-    expect(score(lowest_score_key) == 0u && ticket(lowest_score_key) == 10000u,
-           "最低成绩极值编码错误");
-    expect(score(highest_score_key) == 10000u && ticket(highest_score_key) == 1u,
-           "最高成绩极值编码错误");
-}
-
-// 功能：核对固定种子生成的 next15 与 next30 精确序列及取值范围。
-// 参数：无参数。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void testRandomSequence() {
-    const std::array<uint32_t, 6> expected_states = {
-        {11519557u, 26255348u, 1171099367u, 1969769998u, 1054043289u, 2991586552u}};  // 六次 LCG 状态
-    const std::array<Key, 6> expected_next15 =
-        {{175u, 400u, 17869u, 30056u, 16083u, 12879u}};  // 对应六次 15 位返回值
-    uint32_t state = SEED;  // 从固定初始状态开始核对 next15
-
-    for (std::size_t i = 0; i < expected_states.size(); ++i) {  // i 为第 i 次抽样
-        const uint32_t actual = next15(state);  // 当前 next15 返回值
-        expect(actual == expected_next15[i], "next15 固定序列值不符");
-        expect(state == expected_states[i], "next15 固定序列状态不符");
-    }
-
-    const std::array<Key, 3> expected_next30 =
-        {{5734800u, 585561448u, 527020623u}};  // 固定种子的前三个 30 位样本
-    uint32_t state30 = SEED;  // 从同一初始状态开始核对 next30
-    for (std::size_t i = 0; i < expected_next30.size(); ++i) {  // i 为第 i 个 30 位样本
-        const Key actual30 = next30(state30);  // 当前 next30 返回值
-        expect(actual30 == expected_next30[i], "next30 固定序列值不符");
-    }
-    expect(state30 == 2991586552u, "next30 连续三次应推进六次 next15");
-
-    const Key thirty_bit_limit = Key{1} << 30;  // 30 位样本的取值上界（不含）
-    for (int i = 0; i < 1024; ++i) {  // i 为范围检查的抽样序号
-        const Key sample = next30(state30);  // 本次范围检查样本
-        expect(sample < thirty_bit_limit, "next30 样本超出 30 位范围");
-    }
-}
-
-// 功能：核对 TopK 初始化和 streamTop 对非法参数的拒绝行为。
-// 参数：无参数。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void testTopKInterface() {
-    TopK empty_heap(7);  // 验证构造后的初始状态与预留容量
-    expect(empty_heap.data.empty(), "TopK 构造后 data 应为空");
-    expect(empty_heap.capacity == 7, "TopK 构造后 capacity 应等于 k");
-    expect(empty_heap.replaced == 0, "TopK 构造后 replaced 应为 0");
-    expect(empty_heap.data.capacity() >= static_cast<std::size_t>(7),
-           "TopK 构造应至少预留 k 项空间");
-
-    expectInvalidTopK(0, "TopK(0) 应被拒绝");
-    expectInvalidTopK(-3, "TopK(-3) 应被拒绝");
-    expectInvalidStreamTop(-1, 5, "streamTop(-1, 5) 应拒绝负 n");
-    expectInvalidStreamTop(5, 0, "streamTop(5, 0) 应拒绝零 k");
-    expectInvalidStreamTop(-7, -2, "streamTop(-7, -2) 应拒绝两个非法参数");
-}
-
-// 功能：核对空输入、K=1、N<K、N=K、重复值与全相等输入。
-// 参数：无参数。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void testControlledBoundaries() {
-    const std::vector<Key> empty_input;  // 空输入
-    const TopK empty_result = selectWithHeap(empty_input, 3);  // 空输入筛选结果
-    expect(empty_result.data.empty(), "空输入应返回空序列");
-    expect(empty_result.capacity == 3 && empty_result.replaced == 0,
-           "空输入的容量或替换次数错误");
-    expectSelectionMatches(empty_input, 3, "空输入");
-
-    const std::vector<Key> k1_repeated = {9u, 1u, 9u};  // K=1 且最大值重复
-    expectSelectionMatches(k1_repeated, 1, "K=1 重复最大值");
-    const TopK k1_repeated_result = selectWithHeap(k1_repeated, 1);  // 显式核对替换
-    expect(k1_repeated_result.replaced == 0, "相等最大值不应触发堆顶替换");
-
-    const std::vector<Key> k1_upgrade = {1u, 9u, 8u};  // K=1 出现更大值
-    const TopK k1_upgrade_result = selectWithHeap(k1_upgrade, 1);  // 单名额替换结果
-    expect(k1_upgrade_result.data == std::vector<Key>{9u}, "K=1 应保留最大值");
-    expect(k1_upgrade_result.replaced == 1, "K=1 只在严格更大时替换一次");
-
-    const std::vector<Key> shorter_input = {3u, 1u, 2u};  // N<K 输入
-    const TopK shorter_result = selectWithHeap(shorter_input, 5);  // 不足名额结果
-    expect(shorter_result.data == std::vector<Key>{3u, 2u, 1u},
-           "N<K 应完整降序输出全部输入");
-    expect(shorter_result.replaced == 0, "N<K 不应发生堆顶替换");
-
-    const std::vector<Key> equal_length_input = {9u, 1u, 9u};  // N=K 输入
-    expectSelectionMatches(equal_length_input, 3, "N=K");
-
-    const std::vector<Key> repeated_max = {9u, 1u, 9u};  // 规格给出的重复最大值用例
-    expectSelectionMatches(repeated_max, 1, "9,1,9 且 K=1");
-    expectSelectionMatches(repeated_max, 2, "9,1,9 且 K=2");
-    expectSelectionMatches(repeated_max, 3, "9,1,9 且 K=3");
-
-    const std::vector<Key> duplicates = {7u, 3u, 7u, 7u, 1u};  // 多个重复值
-    const TopK duplicate_result = selectWithHeap(duplicates, 3);  // K=3 重复值结果
-    expect(duplicate_result.data == std::vector<Key>{7u, 7u, 7u},
-           "重复值必须按重数保留");
-    expect(duplicate_result.replaced == 1, "重复 7 替换当前最小 3 应计一次");
-    expectSelectionMatches(duplicates, 3, "重复值筛选");
-
-    const std::vector<Key> all_equal(static_cast<std::size_t>(32), 77u);  // 全相等输入
-    const TopK equal_ten_result = selectWithHeap(all_equal, 10);  // 保留前十项
-    expect(equal_ten_result.data == std::vector<Key>(static_cast<std::size_t>(10), 77u),
-           "全相等 N>K 应保留 K 个相同值");
-    expect(equal_ten_result.replaced == 0, "全相等输入不应触发替换");
-    expectSelectionMatches(all_equal, 10, "全相等 N>K");
-    expectSelectionMatches(all_equal, 32, "全相等 N=K");
-    expectSelectionMatches(all_equal, 40, "全相等 N<K");
-}
-
-// 功能：核对升序、降序、同分考号及成绩极值组成的数据。
-// 参数：无参数。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void testMonotonicAndRankingExtremes() {
-    const int sequence_length = 64;  // 单调序列长度
-    const int keep_count = 10;       // 单调序列保留数量
-    std::vector<Key> ascending_input;  // 1 至 64 的升序输入
-    ascending_input.reserve(static_cast<std::size_t>(sequence_length));
-    for (unsigned value = 1u; value <= static_cast<unsigned>(sequence_length); ++value) {
-        // value 为逐项递增的输入值
-        ascending_input.push_back(value);
-    }
-
-    const TopK ascending_result = selectWithHeap(ascending_input, keep_count);  // 升序筛选结果
-    expect(ascending_result.replaced == sequence_length - keep_count,
-           "升序输入每次新增值都应替换堆顶");
-    for (std::size_t i = 0; i < ascending_result.data.size(); ++i) {  // i 为结果位置
-        const Key wanted =
-            static_cast<Key>(sequence_length) - static_cast<Key>(i);  // 该位置应有的值
-        expect(ascending_result.data[i] == wanted, "升序输入前 K 大结果错误");
-    }
-    expectSelectionMatches(ascending_input, keep_count, "升序输入");
-
-    const std::vector<Key> descending_input(ascending_input.rbegin(),
-                                            ascending_input.rend());  // 64 至 1 输入
-    const TopK descending_result = selectWithHeap(descending_input, keep_count);  // 降序筛选结果
-    expect(descending_result.replaced == 0, "降序输入不应触发堆顶替换");
-    expectSelectionMatches(descending_input, keep_count, "降序输入");
-
-    const std::vector<Key> ranked_input = {
-        rankKey(9991u, 30u), rankKey(0u, 1u), rankKey(10000u, 10000u),
-        rankKey(9991u, 5u), rankKey(10000u, 2u), rankKey(5000u, 10000u),
-        rankKey(0u, 10000u),
-    };  // 同时包含同分和最高、最低成绩的乱序排名键
-    const TopK ranked_result = selectWithHeap(ranked_input, 5);  // 保留五项排名键
-    const std::vector<Key> expected_ranked = sortTopReference(ranked_input, 5);  // 排序参考
-    expectSameKeys(ranked_result.data, expected_ranked, "同分与成绩极值乱序筛选");
-    expect(ranked_result.data[0] == rankKey(10000u, 2u), "最高分小考号应排第一");
-    expect(ranked_result.data[1] == rankKey(10000u, 10000u), "最高分大考号应排第二");
-    expect(ranked_result.data[2] == rankKey(9991u, 5u), "同分小考号应先入选");
-    expect(ranked_result.data[3] == rankKey(9991u, 30u), "同分大考号应后入选");
-    expect(ranked_result.data[4] == rankKey(5000u, 10000u), "中间成绩应排最后");
-
-    const TopK all_extremes_result = selectWithHeap(ranked_input, 7);  // 包含最低成绩的完整结果
-    const std::vector<Key> expected_extremes = sortTopReference(ranked_input, 7);  // 完整参考
-    expectSameKeys(all_extremes_result.data, expected_extremes, "成绩极值完整筛选");
-    expect(ticket(all_extremes_result.data[5]) == 1u &&
-               score(all_extremes_result.data[5]) == 0u,
-           "最低成绩同分时应小考号在前");
-    expect(ticket(all_extremes_result.data[6]) == 10000u &&
-               score(all_extremes_result.data[6]) == 0u,
-           "最低成绩同分时应大考号在后");
-}
-
-// 功能：用多个 K 核对随机输入与独立排序参考的完整结果和替换次数。
-// 参数：无参数。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void testRandomAgainstSort() {
-    const int random_count = 4096;  // 随机输入规模
-    const std::vector<Key> random_input =
-        generateSamples(random_count, static_cast<uint32_t>(SEED + 1u));  // 固定种子随机输入
-    const std::array<int, 6> keep_cases = {{1, 2, 7, 10, 100, 4096}};  // 覆盖多种 K
-
-    for (const int k : keep_cases) {  // k 为当前保留数量
-        expectSelectionMatches(random_input, k,
-                               "随机输入 K=" + std::to_string(k));
-    }
-    expectSelectionMatches(random_input, 5000, "随机输入 N<K");
-
-    std::vector<Key> bounded_input = random_input;  // 模运算制造重复值的输入副本
-    for (Key &value : bounded_input) {  // value 为待压缩到 0..16 的样本
-        value %= 17u;
-    }
-    expectSelectionMatches(bounded_input, 10, "随机重复输入 K=10");
-    expectSelectionMatches(bounded_input, 100, "随机重复输入 K=100");
-}
-
-// 功能：核对 streamTop 的生成顺序、短流完整输出、替换统计和重复调用一致性。
-// 参数：无参数。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void testStreamTop() {
-    const int short_count = 25;  // 短流输入规模
-    const int short_keep = 5;    // 短流保留数量
-    const std::vector<Key> short_input = generateSamples(short_count, SEED);  // 独立生成输入
-    const std::vector<Key> short_expected = sortTopReference(short_input, short_keep);  // 排序参考
-    const int short_expected_replaced =
-        countReplacedReference(short_input, short_keep);  // 独立替换统计
-    expect(short_expected_replaced > 0, "短流用例应实际触发堆顶替换");
-
-    const TopK short_result = streamTop(SEED, short_count, short_keep);  // 正式流式接口结果
-    expect(short_result.capacity == short_keep, "streamTop 返回容量不符");
-    expect(short_result.replaced == short_expected_replaced,
-           "streamTop 替换次数不符");
-    expectSameKeys(short_result.data, short_expected, "streamTop 短流完整输出");
-    expectDescending(short_result.data, "streamTop 短流降序");
-
-    const TopK repeated_result = streamTop(SEED, short_count, short_keep);  // 相同参数第二次运行
-    expect(repeated_result.replaced == short_result.replaced &&
-               repeated_result.data == short_result.data,
-           "streamTop 相同种子和参数应可复现");
-
-    const TopK empty_result = streamTop(SEED, 0, 8);  // 空流结果
-    expect(empty_result.data.empty() && empty_result.capacity == 8 &&
-               empty_result.replaced == 0,
-           "streamTop 空流状态错误");
-
-    const TopK insufficient_result = streamTop(SEED, 3, 5);  // N<K 流式结果
-    const std::vector<Key> insufficient_expected =
-        sortTopReference(generateSamples(3, SEED), 5);  // 三项输入的排序参考
-    expectSameKeys(insufficient_result.data, insufficient_expected,
-                   "streamTop N<K 完整输出");
-    expect(insufficient_result.replaced == 0, "streamTop N<K 不应替换");
-
-    const TopK equal_result = streamTop(SEED, 7, 7);  // N=K 流式结果
-    const std::vector<Key> equal_expected =
-        sortTopReference(generateSamples(7, SEED), 7);  // 七项输入的排序参考
-    expectSameKeys(equal_result.data, equal_expected, "streamTop N=K 完整输出");
-    expect(equal_result.replaced == 0, "streamTop N=K 不应替换");
-
-    const int single_count = 100;  // K=1 流式计算长度
-    const std::vector<Key> single_input = generateSamples(single_count, SEED);  // K=1 参考输入
-    const TopK single_result = streamTop(SEED, single_count, 1);  // K=1 实际结果
-    expect(single_result.data == sortTopReference(single_input, 1),
-           "streamTop K=1 最大值错误");
-    expect(single_result.replaced == countReplacedReference(single_input, 1),
-           "streamTop K=1 替换次数错误");
-
-    TopK live = TopK(4);  // 手工检查初始化、未满状态和 finish 后状态
-    expect(live.data.empty() && live.capacity == 4 && live.replaced == 0,
-           "TopK 手工初始化状态错误");
-    offer(live, 2u);
-    offer(live, 9u);
-    expect(live.data.size() == 2 && live.replaced == 0,
-           "未收满时 offer 应只追加");
+    TopK live(4);  // 观察未满时的状态变化
+    expect(live.data.empty() && live.capacity == 4 && live.replaced == 0, "初始状态错误");
+    offer(live,2);
+    offer(live,9);
+    expect(live.data.size() == 2 && live.replaced == 0, "未满时不应替换");
     finish(live);
-    expect(live.data == std::vector<Key>{9u, 2u} && live.replaced == 0,
-           "未收满时 finish 应补建堆并降序整理");
+    expect(live.data == Keys{9,2}, "不足 K 项的整理结果错误");
+    const int cases[][2] = {{25,5},{0,8},{3,5},{7,7},{100,1}};  // 流长度和名额
+    for (const auto& [n,k] : cases) {
+        const Keys input = samples(n);  // 同一随机序列的显式版本
+        TopK replay(k);                 // 逐项调用与流式接口核对
+        for (Key x : input) offer(replay, x);
+        for (int pass = 0; pass < 2; ++pass) {  // 重复执行应可复现
+            const TopK run = streamTop(SEED,n,k);
+            expect(run.data == check(input,k) && run.capacity == k, "短流输出错误");
+            expect(run.replaced == replay.replaced, "短流替换数错误");
+        }
+    }
 }
 
-// 功能：生成万人成绩，核对前十名、同分顺序、旧版基准和替换次数。
-// 参数：无参数。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void testRealContest() {
-    struct ContestRecord {
-        unsigned cents;  // 百分之一分制成绩
-        unsigned id;     // 考生考号
-    };
-
-    std::vector<ContestRecord> records;  // 按考号顺序保存生成的全部成绩记录
-    records.reserve(static_cast<std::size_t>(PEOPLE));
-    uint32_t state = SEED;  // 万人成绩模拟的独立随机状态
-    for (unsigned id = 1u; id <= static_cast<unsigned>(PEOPLE); ++id) {  // id 为当前考号
-        const unsigned cents = static_cast<unsigned>(next15(state) % 10001u);  // 本次成绩整数档
-        records.push_back({cents, id});
-    }
-
-    std::vector<ContestRecord> ranked_records = records;  // 独立排序用的全部记录副本
-    // left 与 right 为待比较的两条记录；先比成绩降序，再比考号升序。
-    std::sort(ranked_records.begin(), ranked_records.end(),
-              [](const ContestRecord &left, const ContestRecord &right) {
-                  return left.cents != right.cents ? left.cents > right.cents
-                                                   : left.id < right.id;
-              });
-
-    TopK heap(PLACES);  // 正式选手堆只保留十个候选
-    for (const ContestRecord &record : records) {  // record 为按考号生成的成绩记录
-        offer(heap, rankKey(record.cents, record.id));
+// 无参数。真实任务逐名次与旧版核对，万人录取再用独立的双字段排序复核。
+static void regression() {
+    std::vector<ContestExpectation> records;  // 以原始字段保存所有考生
+    TopK heap(PLACES);                        // 只保留十个键
+    uint32_t state = SEED;                    // 菜单 1 的初始状态
+    for (unsigned id = 1; id <= PEOPLE; ++id) {
+        const unsigned cents = next15(state) % 10001u;
+        records.push_back({id, cents});
+        offer(heap, rankKey(cents,id));
     }
     finish(heap);
+    std::sort(records.begin(), records.end(), [](const auto& a, const auto& b) {
+        if (a.score_cents != b.score_cents) return a.score_cents > b.score_cents;
+        return a.ticket_number < b.ticket_number;
+    });
+    expect(heap.data.size() == PLACES && heap.replaced == OLD_CONTEST_REPLACED, "录取统计错误");
+    for (std::size_t i = 0; i < PLACES; ++i) {  // 前十名的下标
+        const auto& old = OLD_CONTEST_TOP[i];    // 旧记录
+        const Key x = heap.data[i];              // 同名次的新输出
+        expect(ticket(x) == old.ticket_number && score(x) == old.score_cents, "旧名单不符");
+        expect(ticket(x) == records[i].ticket_number && score(x) == records[i].score_cents,
+               "双字段排序结果不符");
+    }
+    const TopK big = streamTop(SEED, BILLION, KEEP);  // 真正生成十亿项
+    expect(big.data.size() == KEEP && big.capacity == KEEP, "千项数量错误");
+    expect(big.replaced == OLD_BILLION_REPLACED && big.data.back() == OLD_BILLION_LAST, "千项统计错误");
+    expect(std::equal(big.data.begin(), big.data.end(), OLD_BILLION_TOP.begin()), "千项内容或重数错误");
+}
 
-    expect(heap.data.size() == static_cast<std::size_t>(PLACES),
-           "万人选十应恰好返回十项");
-    expect(heap.capacity == PLACES, "万人选十容量错误");
-    expect(heap.replaced == OLD_CONTEST_REPLACED,
-           "万人选十替换次数与旧版不一致");
-
-    for (std::size_t i = 0; i < static_cast<std::size_t>(PLACES); ++i) {  // i 为录取名次下标
-        const Key expected_key =
-            rankKey(ranked_records[i].cents, ranked_records[i].id);  // 独立排序参考键
-        expect(heap.data[i] == expected_key, "万人排名键与独立排序不符");
-        expect(ticket(heap.data[i]) == ranked_records[i].id,
-               "万人结果考号与独立排序不符");
-        expect(score(heap.data[i]) == ranked_records[i].cents,
-               "万人结果成绩与独立排序不符");
-        expect(ticket(heap.data[i]) == OLD_CONTEST_TOP[i].ticket_number,
-               "万人前十考号与旧版完整基准不符");
-        expect(score(heap.data[i]) == OLD_CONTEST_TOP[i].score_cents,
-               "万人前十成绩与旧版完整基准不符");
-
-        if (i > 0 && score(heap.data[i - 1]) == score(heap.data[i])) {
-            expect(ticket(heap.data[i - 1]) < ticket(heap.data[i]),
-                   "同分相邻项的考号未按升序排列");
+// 对一组 n、k 运行十轮。series 标记固定哪个变量，输出通过核验的原始 CSV。
+static void measure(const char* series, int n, int k) {
+    const Keys input = samples(n);  // 两种算法共享同一批未排序数据
+    for (int round = 1; round <= 10; ++round) {
+        const bool sortFirst = round % 2 != 0;  // 每轮交换先后
+        Keys sorted;    // 排序工作区
+        TopK heap(k);   // 在计时外预留 K 项
+        double sortUs = 0, heapUs = 0;  // 两种算法的微秒数
+        for (bool sorting : {sortFirst, !sortFirst}) {
+            if (sorting) sorted = input;  // 复制开销排除在外
+            const auto begin = Clock::now();
+            if (sorting) {
+                std::sort(sorted.begin(), sorted.end(), std::greater<Key>());
+            } else {
+                for (Key x : input) offer(heap, x);
+                finish(heap);
+            }
+            const std::chrono::duration<double,std::micro> elapsed = Clock::now() - begin;
+            if (sorting) sortUs = elapsed.count();
+            else heapUs = elapsed.count();
+        }
+        sorted.resize(static_cast<std::size_t>(k));
+        expect(heap.data == sorted, "计时轮前 K 项不一致");
+        for (bool sorting : {sortFirst, !sortFirst}) {
+            std::cout << series << ',' << n << ',' << k << ',' << round << ','
+                      << (sortFirst ? "sort_first," : "heap_first,");
+            if (sorting) std::cout << "sort," << sortUs << ",NA," << input.size()*sizeof(Key) << ",full_sort_copy";
+            else std::cout << "heap," << heapUs << ',' << heap.replaced << ',' << heap.data.size()*sizeof(Key) << ",candidate_heap";
+            std::cout << ",1\n";
         }
     }
-
-    expect(ticket(heap.data[PLACES - 1]) == 2796u,
-           "万人第 10 名考号应为 02796");
-    expect(score(heap.data[PLACES - 1]) == 9991u,
-           "万人第 10 名成绩应为 99.91 分");
-    expectDescending(heap.data, "万人降序检查");
 }
 
-// 功能：完整运行十亿项流式筛选，与旧版完整 1000 项及重数逐项回归比较。
-// 参数：无参数。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void testBillionRegression() {
-    const TopK result = streamTop(SEED, BILLION, KEEP);  // 正式流式算法处理全部十亿项
-    expect(result.capacity == KEEP, "十亿取千容量应为 1000");
-    expect(result.data.size() == static_cast<std::size_t>(KEEP),
-           "十亿取千应恰好返回 1000 项");
-    expect(result.replaced == OLD_BILLION_REPLACED,
-           "十亿取千替换次数与旧版不一致");
-    expect(result.data.back() == OLD_BILLION_LAST,
-           "十亿取千第 1000 大应为 1073740819");
-
-    for (std::size_t i = 0; i < static_cast<std::size_t>(KEEP); ++i) {  // i 为完整基准下标
-        if (result.data[i] != OLD_BILLION_TOP[i]) {
-            fail("十亿取千完整回归在下标 " + std::to_string(i) + " 不符，期望 " +
-                 std::to_string(OLD_BILLION_TOP[i]) + "，实际 " +
-                 std::to_string(result.data[i]));
-        }
-    }
-
-    const auto actual_last_count =
-        std::count(result.data.begin(), result.data.end(), OLD_BILLION_LAST);  // 实际末项重数
-    const auto expected_last_count =
-        std::count(OLD_BILLION_TOP.begin(), OLD_BILLION_TOP.end(),
-                   OLD_BILLION_LAST);  // 旧版末项重数
-    expect(actual_last_count == expected_last_count, "十亿取千末项重数不符");
-    expectDescending(result.data, "十亿取千降序检查");
-}
-
-// 一组对照实验的输入规模与保留数量。
-struct ExperimentGroup {
-    int n;  // 输入样本数量
-    int k;  // 候选保留数量
-};
-
-// 单次算法运行的原始观测及计时外校验结果。
-struct ExperimentSample {
-    double elapsed_us;           // 纯算法阶段耗时，单位微秒
-    int replaced;                // 堆顶替换次数；排序基准无此字段时为 -1
-    std::size_t storage_bytes;   // 本次算法工作元素存储字节数
-    std::vector<Key> keys;       // 计时结束后复制出的完整 Top-K 结果
-    bool verified = false;       // 是否已与另一算法逐项核对并通过
-};
-
-constexpr int EXPERIMENT_REPEATS = 10;  // 每个实验组内两种算法的重复次数
-
-// 功能：计算两个稳态时间点之间相差的微秒数。
-// 参数：start 为计时开始点；end 为计时结束点。
-// 返回：以 double 表示的微秒耗时。
-static double elapsedMicroseconds(Clock::time_point start, Clock::time_point end) {
-    return std::chrono::duration<double, std::micro>(end - start).count();
-}
-
-// 功能：对共享输入副本执行降序全量排序并记录纯算法耗时。
-// 参数：input 为预先生成的只读未排序输入；k 为取前 K 项的数量。
-// 返回：含耗时、完整 Top-K、全量排序存储量和校验占位的结果。
-static ExperimentSample runSortSample(const std::vector<Key> &input, int k) {
-    std::vector<Key> sorted = input;  // 复制不进入计时，避免混入基准算法开销
-    const Clock::time_point start = Clock::now();  // 纯排序计时起点
-    std::sort(sorted.begin(), sorted.end(), std::greater<Key>());
-    const Clock::time_point end = Clock::now();  // 纯排序计时终点
-
-    ExperimentSample sample;  // 保存一次排序基线的计时外输出
-    sample.elapsed_us = elapsedMicroseconds(start, end);
-    sample.replaced = -1;
-    sample.storage_bytes = input.size() * sizeof(Key);
-    const std::size_t kept =
-        std::min(static_cast<std::size_t>(k), sorted.size());  // 计时后复制的 Top-K 数量
-    sample.keys.assign(sorted.begin(),
-                       sorted.begin() + static_cast<std::ptrdiff_t>(kept));
-    return sample;
-}
-
-// 功能：逐项读取共享输入并调用正式手写堆，记录包含建堆和最终整理的耗时。
-// 参数：input 为预先生成的只读未排序输入；k 为候选保留数量。
-// 返回：含耗时、完整 Top-K、候选存储量和替换次数的结果。
-static ExperimentSample runHeapSample(const std::vector<Key> &input, int k) {
-    TopK heap(k);  // 候选空间预留与排序组副本准备对称地置于计时之外
-    const Clock::time_point start = Clock::now();  // 纯堆筛选计时起点
-    for (const Key key : input) {  // key 为只读共享输入中的当前样本
-        offer(heap, key);
-    }
-    finish(heap);
-    const Clock::time_point end = Clock::now();  // 纯堆筛选计时终点
-
-    ExperimentSample sample;  // 保存一次堆算法的计时外输出
-    sample.elapsed_us = elapsedMicroseconds(start, end);
-    sample.replaced = heap.replaced;
-    sample.storage_bytes = static_cast<std::size_t>(k) * sizeof(Key);
-    sample.keys = heap.data;
-    return sample;
-}
-
-// 功能：在计时之外逐项核对排序与堆的完整 Top-K 结果。
-// 参数：sort_sample 为排序结果；heap_sample 为堆结果；case_name 为当前组和轮次说明。
-// 返回：无返回值；数量或任一项不符时抛出 TestFailure。
-static void verifyExperimentPair(const ExperimentSample &sort_sample,
-                                 const ExperimentSample &heap_sample,
-                                 const std::string &case_name) {
-    expectDescending(sort_sample.keys, case_name + ": 排序结果降序检查");
-    expectDescending(heap_sample.keys, case_name + ": 堆结果降序检查");
-    expectSameKeys(heap_sample.keys, sort_sample.keys, case_name);
-    expect(heap_sample.replaced >= 0, case_name + ": 堆替换次数不应为负");
-}
-
-// 功能：输出一行无额外说明的标准 CSV 原始观测。
-// 参数：series 为系列名；group 为当前 N/K；repeat 为轮次；order 为执行顺序；
-//       algorithm 为算法名；storage_scope 为存储字段含义；sample 为本次观测。
-// 返回：无返回值；写入标准输出。
-static void printCsvRow(const char *series, const ExperimentGroup &group,
-                        int repeat, const char *order, const char *algorithm,
-                        const char *storage_scope, const ExperimentSample &sample) {
-    std::cout << series << ',' << group.n << ',' << group.k << ',' << repeat << ','
-              << order << ',' << algorithm << ',' << std::fixed
-              << std::setprecision(3) << sample.elapsed_us << ',';
-    if (sample.replaced < 0) {
-        std::cout << "NA";
-    } else {
-        std::cout << sample.replaced;
-    }
-    std::cout << ',' << sample.storage_bytes << ',' << storage_scope << ','
-              << (sample.verified ? 1 : 0) << '\n';
-}
-
-// 功能：计算微秒样本的算术平均值。
-// 参数：values 为非空耗时序列。
-// 返回：平均值，单位微秒。
-static double meanTime(const std::vector<double> &values) {
-    expect(!values.empty(), "meanTime: 样本不能为空");
-    double sum = 0.0;  // 累计全部样本耗时
-    for (const double value : values) {  // value 为当前待累加的原始耗时
-        sum += value;
-    }
-    return sum / static_cast<double>(values.size());
-}
-
-// 功能：计算微秒样本的中位数。
-// 参数：values 为非空耗时序列；传入副本以便排序而不改动原始记录。
-// 返回：偶数样本取中间两项平均值，奇数样本取中间项。
-static double medianTime(std::vector<double> values) {
-    expect(!values.empty(), "medianTime: 样本不能为空");
-    std::sort(values.begin(), values.end());
-    const std::size_t middle = values.size() / 2;  // 中位元素下标（偶数时取右中位）
-    if (values.size() % 2 == 0) {
-        return (values[middle - 1] + values[middle]) / 2.0;
-    }
-    return values[middle];
-}
-
-// 功能：把当前组均值、中位数、加速比、替换数与存储量写入标准错误。
-// 参数：series 为系列名；group 为 N/K；sort_times、heap_times 为两种算法原始耗时；
-//       heap_replacements 为堆原始替换次数。
-// 返回：无返回值；仅向标准错误输出摘要。
-static void printGroupSummary(const char *series, const ExperimentGroup &group,
-                              const std::vector<double> &sort_times,
-                              const std::vector<double> &heap_times,
-                              const std::vector<int> &heap_replacements) {
-    const double sort_mean = meanTime(sort_times);  // 排序组平均耗时
-    const double heap_mean = meanTime(heap_times);  // 堆组平均耗时
-    const double sort_median = medianTime(sort_times);  // 排序组中位耗时
-    const double heap_median = medianTime(heap_times);  // 堆组中位耗时
-    const double sort_min =
-        *std::min_element(sort_times.begin(), sort_times.end());  // 排序最小耗时
-    const double sort_max =
-        *std::max_element(sort_times.begin(), sort_times.end());  // 排序最大耗时
-    const double heap_min =
-        *std::min_element(heap_times.begin(), heap_times.end());  // 堆最小耗时
-    const double heap_max =
-        *std::max_element(heap_times.begin(), heap_times.end());  // 堆最大耗时
-    const double speedup = heap_mean > 0.0 ? sort_mean / heap_mean : 0.0;  // 均值加速比
-    double replaced_sum = 0.0;  // 用于计算平均替换次数的累计值
-    for (const int count : heap_replacements) {  // count 为本轮替换次数
-        replaced_sum += static_cast<double>(count);
-    }
-    const double replaced_mean =
-        replaced_sum / static_cast<double>(heap_replacements.size());  // 平均替换次数
-    const std::size_t sort_storage =
-        static_cast<std::size_t>(group.n) * sizeof(Key);  // 全量排序元素存储量
-    const std::size_t heap_storage =
-        static_cast<std::size_t>(group.k) * sizeof(Key);  // 堆候选元素存储量
-
-    std::cerr << "SUMMARY series=" << series << " n=" << group.n
-              << " k=" << group.k << " repeats=" << EXPERIMENT_REPEATS << '\n'
-              << "  SORT mean_us=" << sort_mean << " median_us=" << sort_median
-              << " min_us=" << sort_min << " max_us=" << sort_max
-              << " storage_bytes=" << sort_storage << '\n'
-              << "  HEAP mean_us=" << heap_mean << " median_us=" << heap_median
-              << " min_us=" << heap_min << " max_us=" << heap_max
-              << " replaced_mean=" << replaced_mean
-              << " storage_bytes=" << heap_storage << '\n'
-              << "  SPEEDUP=" << speedup << " shared_input_bytes="
-              << static_cast<std::size_t>(group.n) * sizeof(Key) << '\n';
-}
-
-// 功能：对一组 N/K 交替运行排序与堆各 10 次，校验后输出原始样本和摘要。
-// 参数：series 为固定 K 或固定 N 系列名；group 为当前组合。
-// 返回：无返回值；失败时抛出 TestFailure。
-static void runExperimentGroup(const char *series, const ExperimentGroup &group) {
-    const std::vector<Key> input = generateSamples(group.n, SEED);  // 共享输入，生成不计时
-    std::vector<double> sort_times;  // 保存本组排序算法的十次原始耗时
-    std::vector<double> heap_times;  // 保存本组堆算法的十次原始耗时
-    std::vector<int> heap_replacements;  // 保存本组堆算法的十次替换次数
-    sort_times.reserve(static_cast<std::size_t>(EXPERIMENT_REPEATS));
-    heap_times.reserve(static_cast<std::size_t>(EXPERIMENT_REPEATS));
-    heap_replacements.reserve(static_cast<std::size_t>(EXPERIMENT_REPEATS));
-
-    std::cerr << "RUN series=" << series << " n=" << group.n << " k=" << group.k
-              << " repeats=" << EXPERIMENT_REPEATS << '\n';
-
-    for (int repeat = 1; repeat <= EXPERIMENT_REPEATS; ++repeat) {  // repeat 为一基轮次
-        ExperimentSample sort_sample;  // 本轮全量排序观测
-        ExperimentSample heap_sample;  // 本轮正式堆观测
-        const char *order = "";        // 本轮两种算法的实际先后顺序
-
-        if (repeat % 2 == 1) {
-            order = "sort_first";
-            sort_sample = runSortSample(input, group.k);
-            heap_sample = runHeapSample(input, group.k);
-        } else {
-            order = "heap_first";
-            heap_sample = runHeapSample(input, group.k);
-            sort_sample = runSortSample(input, group.k);
-        }
-
-        const std::string case_name =
-            std::string(series) + " n=" + std::to_string(group.n) +
-            " k=" + std::to_string(group.k) + " repeat=" +
-            std::to_string(repeat);  // 本轮完整用例说明
-        verifyExperimentPair(sort_sample, heap_sample, case_name);
-        sort_sample.verified = true;
-        heap_sample.verified = true;
-
-        if (repeat % 2 == 1) {
-            printCsvRow(series, group, repeat, order, "sort", "full_sort_copy",
-                        sort_sample);
-            printCsvRow(series, group, repeat, order, "heap", "candidate_heap",
-                        heap_sample);
-        } else {
-            printCsvRow(series, group, repeat, order, "heap", "candidate_heap",
-                        heap_sample);
-            printCsvRow(series, group, repeat, order, "sort", "full_sort_copy",
-                        sort_sample);
-        }
-
-        sort_times.push_back(sort_sample.elapsed_us);
-        heap_times.push_back(heap_sample.elapsed_us);
-        heap_replacements.push_back(heap_sample.replaced);
-    }
-
-    for (std::size_t i = 1; i < heap_replacements.size(); ++i) {  // i 为相邻轮次下标
-        expect(heap_replacements[i] == heap_replacements[0],
-               std::string(series) + ": 相同输入每轮替换次数应一致");
-    }
-    printGroupSummary(series, group, sort_times, heap_times, heap_replacements);
-    std::cout.flush();
-}
-
-// 功能：依次完成固定 K、固定 N 两系列共八组各十轮的 A2 对照实验。
-// 参数：无参数。
-// 返回：无返回值；向标准输出写原始 CSV，向标准错误写摘要。
-static void runExperiments() {
-    const std::array<ExperimentGroup, 4> fixed_k_groups = {{
-        {10000, 10},
-        {100000, 10},
-        {1000000, 10},
-        {10000000, 10},
-    }};  // 固定 K=10，逐步扩大 N 的四个实验组
-    const std::array<ExperimentGroup, 4> fixed_n_groups = {{
-        {1000000, 10},
-        {1000000, 100},
-        {1000000, 1000},
-        {1000000, 10000},
-    }};  // 固定 N=1000000，逐步扩大 K 的四个实验组
-
-    std::cerr << "CSV_LEGEND elapsed_us=algorithm_only; "
-                 "replaced=heap_strict_replacements_or_NA; "
-                 "storage_bytes=full_sort_copy_or_candidate_heap; "
-                 "order=alternating_execution_order; "
-                 "shared_input_bytes=experiment_only_not_candidate_storage\n";
-    std::cout << "series,n,k,repeat,order,algorithm,elapsed_us,replaced,"
-                 "storage_bytes,storage_scope,verified\n";
-    std::cout.flush();
-
-    for (const ExperimentGroup &group : fixed_k_groups) {  // group 为固定 K 系列当前组
-        runExperimentGroup("fixed_k", group);
-    }
-    for (const ExperimentGroup &group : fixed_n_groups) {  // group 为固定 N 系列当前组
-        runExperimentGroup("fixed_n", group);
-    }
-}
-
-// 功能：按正确性优先的顺序运行全部 A2 验证并输出各阶段通过标记。
-// 参数：无参数。
-// 返回：无返回值；任一项失败时抛出 TestFailure。
-static void runCorrectnessTests() {
-    testConstantsAndRankKeys();
-    std::cerr << "[PASS] constants_rank_keys\n";
-    testRandomSequence();
-    std::cerr << "[PASS] random_sequence\n";
-    testTopKInterface();
-    std::cerr << "[PASS] interface_and_invalid_parameters\n";
-    testControlledBoundaries();
-    std::cerr << "[PASS] controlled_boundaries\n";
-    testMonotonicAndRankingExtremes();
-    std::cerr << "[PASS] monotonic_and_ranking_extremes\n";
-    testRandomAgainstSort();
-    std::cerr << "[PASS] random_against_sort\n";
-    testStreamTop();
-    std::cerr << "[PASS] stream_top_and_replacements\n";
-    testRealContest();
-    std::cerr << "[PASS] real_contest_top10\n";
-    testBillionRegression();
-    std::cerr << "[PASS] billion_complete_1000_regression\n";
-}
-
-// 功能：独立运行 A2 正确性验证与两系列对照实验，无命令行参数。
-// 参数：无参数。
-// 返回：全部成功返回 0；正确性失败返回 1；意外异常返回 2。
+// 无参数。正常完成返回 0，检查失败返回 1，其他异常返回 2。
 int main() {
-    std::cerr << std::fixed << std::setprecision(3);
     try {
-        runCorrectnessTests();
-        std::cerr << "[PASS] correctness_complete\n";
-        runExperiments();
-    } catch (const TestFailure &failure) {  // failure 为正确性命名的首个失败用例
-        std::cerr << "[FAIL] " << failure.message << '\n';
+        boundaries();
+        regression();
+        std::cerr << "[PASS] A2 边界、万人名单与十亿项完整回归通过\n";
+        std::cout << "series,n,k,repeat,order,algorithm,elapsed_us,replaced,storage_bytes,storage_scope,verified\n"
+                  << std::fixed << std::setprecision(3);
+        for (int n : {10000,100000,1000000,10000000}) measure("fixed_k", n, 10);
+        for (int k : {10,100,1000,10000}) measure("fixed_n", 1000000, k);
+    } catch (const std::runtime_error& error) {
+        std::cerr << "[FAIL] " << error.what() << '\n';
         return 1;
-    } catch (const std::exception &error) {  // error 为未预期的标准异常
-        std::cerr << "[ERROR] unexpected exception: " << error.what() << '\n';
+    } catch (const std::exception& error) {
+        std::cerr << "[ERROR] " << error.what() << '\n';
         return 2;
     }
-    std::cerr << "[PASS] experiments_complete\n";
+    std::cerr << "[PASS] A2 两个系列各四组，每组十轮\n";
     return 0;
 }
