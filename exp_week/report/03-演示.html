@@ -1,0 +1,4195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="A2 万人选十、十亿取千与 B2 校园游览的完全离线互动教学演示">
+  <title>A2 Top-K 与 B2 校园游览 · 互动教学演示</title>
+  <style>
+    :root {
+      --bg: #edf3f5;
+      --bg-deep: #e1ecef;
+      --surface: #ffffff;
+      --surface-soft: #f7fafb;
+      --surface-tint: #eef6f6;
+      --ink: #173247;
+      --ink-soft: #314b5e;
+      --muted: #627687;
+      --line: #d5e1e7;
+      --line-strong: #bdced8;
+      --navy: #173247;
+      --teal: #0b7068;
+      --teal-dark: #075851;
+      --teal-soft: #e5f4f1;
+      --teal-mid: #77bdb5;
+      --orange: #b65322;
+      --orange-dark: #8c3d14;
+      --orange-soft: #fff0e5;
+      --amber: #b5821d;
+      --amber-soft: #fff6dc;
+      --red: #bd4132;
+      --red-soft: #ffefec;
+      --green: #237b4d;
+      --green-soft: #eaf7ef;
+      --shadow: 0 14px 38px rgba(23, 50, 71, 0.08);
+      --shadow-soft: 0 6px 18px rgba(23, 50, 71, 0.06);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --focus: 0 0 0 3px rgba(11, 112, 104, 0.22);
+      --font-sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+      --font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", "Menlo", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(11, 112, 104, 0.12), transparent 28rem),
+        radial-gradient(circle at 96% 18%, rgba(182, 83, 34, 0.09), transparent 26rem),
+        linear-gradient(180deg, #f6f9fa 0%, var(--bg) 56%, #e8f0f3 100%);
+      font-family: var(--font-sans);
+      font-size: clamp(15.5px, 0.9vw, 17px);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      content: "";
+      opacity: 0.3;
+      background-image:
+        linear-gradient(rgba(23, 50, 71, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 50, 71, 0.035) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, black, transparent 78%);
+    }
+
+    h1, h2, h3, h4, p, ul, ol, pre {
+      margin: 0;
+    }
+
+    button, select, input {
+      font: inherit;
+    }
+
+    button, select {
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    summary:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 3px solid rgba(11, 112, 104, 0.45);
+      outline-offset: 2px;
+      box-shadow: var(--focus);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 100;
+      padding: 10px 16px;
+      color: #fff;
+      background: var(--navy);
+      border-radius: 8px;
+      transform: translateY(-160%);
+      transition: transform 0.18s ease;
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      padding: 12px clamp(16px, 2.5vw, 34px);
+      background: rgba(248, 251, 252, 0.93);
+      border-bottom: 1px solid rgba(190, 208, 218, 0.82);
+      box-shadow: 0 8px 26px rgba(23, 50, 71, 0.07);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: max-content;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      grid-template-columns: 1fr 1fr;
+      width: 54px;
+      height: 54px;
+      overflow: hidden;
+      color: #fff;
+      font: 700 12px/1 var(--font-mono);
+      letter-spacing: 0.04em;
+      background: linear-gradient(145deg, #11374d 0 50%, var(--teal) 50% 100%);
+      border-radius: 15px;
+      box-shadow: 0 8px 18px rgba(11, 112, 104, 0.22);
+    }
+
+    .brand-copy {
+      display: grid;
+      gap: 1px;
+    }
+
+    .eyebrow,
+    .kicker {
+      color: var(--teal);
+      font-size: 12.5px;
+      font-weight: 750;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .brand-title {
+      font-size: clamp(19px, 1.45vw, 24px);
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 7px;
+      flex: 1 1 580px;
+      justify-content: center;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      padding: 7px 14px 7px 9px;
+      color: var(--ink-soft);
+      font-weight: 680;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--teal-mid);
+      background: #fff;
+      transform: translateY(-1px);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: #fff;
+      background: linear-gradient(135deg, #16384f, #0c6862);
+      border-color: transparent;
+      box-shadow: 0 8px 18px rgba(13, 84, 82, 0.22);
+    }
+
+    .tab-no {
+      display: inline-grid;
+      place-items: center;
+      width: 29px;
+      height: 29px;
+      color: var(--teal-dark);
+      font: 700 12px/1 var(--font-mono);
+      background: var(--teal-soft);
+      border-radius: 9px;
+    }
+
+    .tab-btn[aria-selected="true"] .tab-no {
+      color: var(--teal-dark);
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-left: auto;
+    }
+
+    .shortcut-hint {
+      color: var(--muted);
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    main {
+      width: min(1540px, 100%);
+      margin: 0 auto;
+      padding: clamp(16px, 2vw, 28px) clamp(14px, 2.4vw, 32px) 42px;
+    }
+
+    .panel {
+      display: grid;
+      gap: 16px;
+      animation: panel-in 0.28s ease both;
+    }
+
+    @keyframes panel-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .module-intro {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 4px 2px 2px;
+    }
+
+    .intro-copy {
+      max-width: 960px;
+      display: grid;
+      gap: 5px;
+    }
+
+    .module-intro h2 {
+      font-size: clamp(25px, 2.15vw, 35px);
+      line-height: 1.22;
+      letter-spacing: 0.01em;
+    }
+
+    .section-lead {
+      max-width: 920px;
+      color: var(--muted);
+      font-size: 15.5px;
+    }
+
+    .intro-badges {
+      display: flex;
+      justify-content: flex-end;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-width: min(100%, 330px);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 27px;
+      padding: 3px 10px;
+      color: var(--teal-dark);
+      font-size: 12.5px;
+      font-weight: 720;
+      white-space: nowrap;
+      background: var(--teal-soft);
+      border: 1px solid rgba(11, 112, 104, 0.14);
+      border-radius: 999px;
+    }
+
+    .badge.subtle {
+      color: var(--ink-soft);
+      background: #f1f5f7;
+      border-color: var(--line);
+    }
+
+    .badge.orange {
+      color: var(--orange-dark);
+      background: var(--orange-soft);
+      border-color: rgba(182, 83, 34, 0.16);
+    }
+
+    .badge.red {
+      color: var(--red);
+      background: var(--red-soft);
+      border-color: rgba(189, 65, 50, 0.16);
+    }
+
+    .badge.amber {
+      color: #79580b;
+      background: var(--amber-soft);
+      border-color: rgba(181, 130, 29, 0.2);
+    }
+
+    .card {
+      min-width: 0;
+      padding: clamp(16px, 1.55vw, 22px);
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(207, 221, 228, 0.95);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 13px;
+    }
+
+    .card-title-wrap {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .card-head h3,
+    .explain-card h3,
+    .teach-card h3 {
+      font-size: clamp(17px, 1.25vw, 20px);
+      line-height: 1.3;
+    }
+
+    .card-sub {
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .small-note {
+      color: var(--muted);
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 7px 14px;
+      color: var(--ink);
+      font-weight: 650;
+      line-height: 1.2;
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: 11px;
+      transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--teal);
+      box-shadow: 0 5px 12px rgba(23, 50, 71, 0.09);
+      transform: translateY(-1px);
+    }
+
+    .btn.primary {
+      color: #fff;
+      background: linear-gradient(135deg, #0d756d, #075c57);
+      border-color: transparent;
+    }
+
+    .btn.accent {
+      color: #fff;
+      background: linear-gradient(135deg, #c05a27, #9e4317);
+      border-color: transparent;
+    }
+
+    .btn.soft {
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      border-color: rgba(11, 112, 104, 0.2);
+    }
+
+    .btn.ghost {
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .btn.small {
+      min-height: 36px;
+      padding: 5px 11px;
+      font-size: 13.5px;
+      border-radius: 9px;
+    }
+
+    .btn[aria-pressed="true"] {
+      color: #fff;
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      position: relative;
+      min-width: 0;
+      padding: 14px 16px 13px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.91);
+      border: 1px solid rgba(207, 221, 228, 0.95);
+      border-radius: 15px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .stat-card::after {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 64px;
+      height: 64px;
+      content: "";
+      background: radial-gradient(circle at 100% 0%, rgba(11, 112, 104, 0.12), transparent 68%);
+    }
+
+    .stat-card.orange::after {
+      background: radial-gradient(circle at 100% 0%, rgba(182, 83, 34, 0.14), transparent 68%);
+    }
+
+    .stat-label {
+      display: block;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+    }
+
+    .stat-value {
+      display: block;
+      margin: 2px 0 1px;
+      font: 760 clamp(25px, 2.35vw, 36px)/1.22 var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.035em;
+    }
+
+    .stat-value.text {
+      font-family: var(--font-sans);
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+
+    .stat-note {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .heap-layout,
+    .campus-layout,
+    .billion-layout {
+      display: grid;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .heap-layout {
+      grid-template-columns: minmax(0, 1.13fr) minmax(360px, 0.87fr);
+    }
+
+    .billion-layout {
+      grid-template-columns: minmax(0, 1.34fr) minmax(330px, 0.66fr);
+    }
+
+    .campus-layout {
+      grid-template-columns: minmax(0, 1.06fr) minmax(370px, 0.94fr);
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .stream-banner {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.35fr;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      background: linear-gradient(120deg, #eef7f6, #f7fbfb);
+      border: 1px solid #cbe4df;
+      border-radius: 12px;
+    }
+
+    .stream-banner > div {
+      display: grid;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .stream-label {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+    }
+
+    .stream-banner strong,
+    .stream-banner code {
+      overflow: hidden;
+      color: var(--ink);
+      font: 720 16px/1.35 var(--font-mono);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .heap-svg-wrap {
+      padding: 5px 4px 3px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(11, 112, 104, 0.07), transparent 50%),
+        #f9fcfc;
+      border: 1px solid #d6e6e8;
+      border-radius: 14px;
+    }
+
+    .heap-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 390px;
+      margin: 0 auto;
+    }
+
+    .heap-edge {
+      stroke: #bdcfd7;
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+
+    .heap-edge.is-sift {
+      stroke: #d29939;
+      stroke-width: 4;
+    }
+
+    .heap-node rect {
+      fill: #fff;
+      stroke: #a8c4ca;
+      stroke-width: 2;
+      filter: drop-shadow(0 4px 6px rgba(23, 50, 71, 0.08));
+      transition: fill 0.18s ease, stroke 0.18s ease;
+    }
+
+    .heap-node.heap-root rect {
+      fill: #fff4e9;
+      stroke: var(--orange);
+      stroke-width: 2.6;
+    }
+
+    .heap-node.is-sift rect {
+      stroke: #d29939;
+      stroke-width: 3;
+    }
+
+    .heap-node.is-new rect {
+      animation: heap-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    }
+
+    @keyframes heap-pop {
+      0% { transform: scale(0.86); transform-origin: center; }
+      58% { transform: scale(1.07); }
+      100% { transform: scale(1); }
+    }
+
+    .heap-pos {
+      fill: var(--muted);
+      font: 700 12px var(--font-mono);
+    }
+
+    .heap-root .heap-pos {
+      fill: var(--orange-dark);
+      font-family: var(--font-sans);
+      font-size: 11px;
+    }
+
+    .heap-ticket {
+      fill: var(--ink);
+      font: 760 17px var(--font-mono);
+      text-anchor: middle;
+    }
+
+    .heap-score {
+      fill: var(--teal-dark);
+      font: 700 13.5px var(--font-mono);
+      text-anchor: middle;
+    }
+
+    .heap-root .heap-ticket {
+      fill: var(--orange-dark);
+    }
+
+    .heap-root .heap-score {
+      fill: #8b4a1e;
+    }
+
+    .heap-empty-text {
+      fill: #8195a4;
+      font: 600 20px var(--font-sans);
+      text-anchor: middle;
+    }
+
+    .timeline-wrap {
+      position: relative;
+      margin-top: 10px;
+      padding-top: 10px;
+    }
+
+    .timeline-ticks {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      left: 8px;
+      height: 11px;
+      pointer-events: none;
+    }
+
+    .timeline-tick {
+      position: absolute;
+      bottom: 0;
+      width: 2px;
+      height: 7px;
+      background: var(--teal-mid);
+      border-radius: 2px;
+      transform: translateX(-50%);
+    }
+
+    .timeline-tick.is-build {
+      height: 10px;
+      background: var(--amber);
+    }
+
+    .timeline-tick.is-current {
+      height: 11px;
+      background: var(--orange);
+      box-shadow: 0 0 0 2px rgba(182, 83, 34, 0.16);
+    }
+
+    .timeline-range {
+      display: block;
+      width: 100%;
+      height: 32px;
+      margin: 1px 0 0;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+
+    .timeline-labels {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quick-row,
+    .control-row,
+    .route-nav,
+    .road-actions,
+    .pagination,
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .quick-row {
+      margin-top: 10px;
+    }
+
+    .quick-btn {
+      min-height: 30px;
+      padding: 3px 9px;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      font-weight: 650;
+      background: #f4f8f9;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .quick-btn:hover {
+      color: var(--teal-dark);
+      border-color: var(--teal-mid);
+      background: var(--teal-soft);
+    }
+
+    .control-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #e4ecef;
+    }
+
+    .control-row .btn {
+      flex: 1 1 auto;
+    }
+
+    .action-box {
+      display: grid;
+      gap: 8px;
+      padding: 13px 14px;
+      background: linear-gradient(135deg, #eef7f6, #f9fcfc);
+      border: 1px solid #cde5e1;
+      border-radius: 13px;
+    }
+
+    .action-box.is-replace {
+      background: linear-gradient(135deg, #fff4ea, #fffaf4);
+      border-color: #f0d4bd;
+    }
+
+    .action-box.is-skip {
+      background: #f5f8fa;
+      border-color: #dce6eb;
+    }
+
+    .action-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .action-head strong {
+      font-size: 15.5px;
+    }
+
+    .action-box p {
+      color: var(--ink-soft);
+      font-size: 14px;
+    }
+
+    .sift-path {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 3px 9px;
+      color: var(--orange-dark);
+      font: 650 12.5px/1.4 var(--font-mono);
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid #ecd5c1;
+      border-radius: 7px;
+    }
+
+    .compare-panel {
+      margin-top: 10px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+      gap: 7px;
+    }
+
+    .compare-card {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+      padding: 9px 10px;
+      background: #f7fafb;
+      border: 1px solid #dae6eb;
+      border-radius: 10px;
+    }
+
+    .compare-card.root-card {
+      background: #fff7ee;
+      border-color: #ecd5c1;
+    }
+
+    .compare-label {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 650;
+    }
+
+    .compare-card strong {
+      font: 730 14.5px var(--font-mono);
+    }
+
+    .compare-key {
+      color: var(--muted);
+      font: 12px var(--font-mono);
+    }
+
+    .compare-op {
+      display: grid;
+      place-items: center;
+      min-width: 34px;
+      color: var(--teal-dark);
+      font: 760 22px var(--font-mono);
+    }
+
+    .compare-op.is-warm {
+      color: var(--orange);
+    }
+
+    .compare-placeholder {
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      background: #f6f9fa;
+      border: 1px dashed var(--line-strong);
+      border-radius: 10px;
+    }
+
+    .rank-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-table th,
+    .rank-table td {
+      padding: 6px 9px;
+      text-align: right;
+      border-bottom: 1px solid #e4ecef;
+    }
+
+    .rank-table th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      background: #f3f7f8;
+    }
+
+    .rank-table th:first-child,
+    .rank-table td:first-child {
+      text-align: left;
+    }
+
+    .rank-table td {
+      font: 15px/1.4 var(--font-mono);
+    }
+
+    .rank-table td.rank-pos {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .rank-table tr.root-row td {
+      color: var(--orange-dark);
+      font-weight: 760;
+      background: #fff7ef;
+    }
+
+    .rank-table tr.just-entered td {
+      background: var(--teal-soft);
+    }
+
+    .rank-table tr.root-row.just-entered td {
+      background: linear-gradient(90deg, #fff4e9, #e9f6f3);
+    }
+
+    .rank-table tr.empty-row td {
+      color: #a1b0ba;
+      background: transparent;
+    }
+
+    .row-status {
+      display: inline-flex;
+      justify-content: center;
+      min-width: 42px;
+      padding: 1px 6px;
+      font: 700 11px/1.5 var(--font-sans);
+      border-radius: 999px;
+    }
+
+    .row-status.root {
+      color: var(--orange-dark);
+      background: var(--orange-soft);
+    }
+
+    .row-status.new {
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+    }
+
+    .row-status.placeholder {
+      color: var(--muted);
+      background: transparent;
+    }
+
+    .table-note {
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .teaching-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .teach-card {
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      box-shadow: none;
+      background: rgba(250, 252, 252, 0.92);
+    }
+
+    .teach-card p,
+    .teach-card li {
+      color: var(--ink-soft);
+      font-size: 14px;
+    }
+
+    .teach-card ul {
+      padding-left: 1.2em;
+    }
+
+    .formula {
+      display: block;
+      padding: 9px 11px;
+      overflow-x: auto;
+      color: #0d514d;
+      font: 650 13.5px/1.55 var(--font-mono);
+      white-space: nowrap;
+      background: #edf7f5;
+      border: 1px solid #cde5e1;
+      border-radius: 9px;
+    }
+
+    .formula.big {
+      font-size: 14px;
+    }
+
+    details.mini-details {
+      padding: 13px 18px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+    }
+
+    details.mini-details summary {
+      color: var(--teal-dark);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    details.mini-details p {
+      margin-top: 9px;
+      color: var(--ink-soft);
+      font-size: 14px;
+    }
+
+    .source-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      color: var(--teal-dark);
+      font-size: 12.5px;
+      font-weight: 740;
+      background: var(--teal-soft);
+      border: 1px solid rgba(11, 112, 104, 0.16);
+      border-radius: 999px;
+    }
+
+    .source-pill::before {
+      width: 7px;
+      height: 7px;
+      content: "";
+      background: var(--teal);
+      border-radius: 50%;
+    }
+
+    .billion-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 11px;
+      padding: 10px 11px;
+      background: #f5f9fa;
+      border: 1px solid #dce7ec;
+      border-radius: 12px;
+    }
+
+    .range-label {
+      font-weight: 720;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toolbar-group {
+      gap: 8px;
+    }
+
+    .inline-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .select-input,
+    .number-input,
+    .route-select,
+    .road-select {
+      min-height: 36px;
+      padding: 5px 30px 5px 9px;
+      color: var(--ink);
+      background-color: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+    }
+
+    .number-input {
+      width: 76px;
+      padding: 5px 7px;
+      font-family: var(--font-mono);
+    }
+
+    .route-select,
+    .road-select {
+      width: 100%;
+      min-height: 40px;
+    }
+
+    .billion-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .billion-item {
+      position: relative;
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+      min-height: 65px;
+      padding: 8px 10px;
+      text-align: left;
+      background: #fbfdfd;
+      border: 1px solid #d9e5ea;
+      border-radius: 11px;
+      transition: transform 0.13s ease, border-color 0.13s ease, background 0.13s ease, box-shadow 0.13s ease;
+    }
+
+    .billion-item:hover {
+      border-color: var(--teal-mid);
+      background: #fff;
+      box-shadow: 0 5px 12px rgba(23, 50, 71, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .billion-item[aria-pressed="true"] {
+      background: linear-gradient(135deg, #e6f5f2, #f6fcfb);
+      border-color: var(--teal);
+      box-shadow: inset 0 0 0 1px rgba(11, 112, 104, 0.16);
+    }
+
+    .bi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .bi-rank {
+      color: var(--muted);
+      font: 700 11.5px var(--font-mono);
+    }
+
+    .bi-repeat {
+      padding: 1px 5px;
+      color: var(--orange-dark);
+      font: 700 10.5px var(--font-mono);
+      background: var(--orange-soft);
+      border-radius: 999px;
+    }
+
+    .bi-value {
+      overflow: hidden;
+      font: 730 clamp(18px, 1.45vw, 22px)/1.2 var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .billion-detail {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      align-items: center;
+      gap: 10px 14px;
+      margin-top: 11px;
+      padding: 11px 13px;
+      background: linear-gradient(120deg, #173247, #124b57);
+      border-radius: 12px;
+      color: #fff;
+    }
+
+    .detail-rank {
+      color: #b8dfdc;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .detail-value {
+      font: 760 clamp(22px, 2vw, 29px)/1.15 var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .detail-copy {
+      color: #dcecef;
+      font-size: 13.5px;
+    }
+
+    .detail-copy b {
+      color: #ffd59c;
+    }
+
+    .pagination {
+      justify-content: space-between;
+      margin-top: 11px;
+    }
+
+    .page-buttons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .page-btn {
+      min-width: 34px;
+      min-height: 34px;
+      padding: 4px 8px;
+      color: var(--ink-soft);
+      font: 650 13px var(--font-mono);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .page-btn:hover:not(:disabled) {
+      border-color: var(--teal);
+    }
+
+    .page-btn.active {
+      color: #fff;
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+
+    .page-gap {
+      padding: 0 2px;
+      color: var(--muted);
+    }
+
+    .pager-text {
+      color: var(--muted);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .memory-compare {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.08fr);
+      align-items: center;
+      gap: 7px;
+      margin: 10px 0 11px;
+    }
+
+    .memory-box {
+      display: grid;
+      gap: 1px;
+      min-width: 0;
+      padding: 9px 8px;
+      border-radius: 11px;
+    }
+
+    .memory-box span {
+      font-size: 11.5px;
+      font-weight: 650;
+    }
+
+    .memory-box strong {
+      font: 730 clamp(14px, 1.05vw, 16px)/1.25 var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
+    }
+
+    .memory-box.candidate {
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      border: 1px solid #c6e3dd;
+    }
+
+    .memory-box.full {
+      color: var(--orange-dark);
+      background: var(--orange-soft);
+      border: 1px solid #efd6c3;
+    }
+
+    .memory-ratio {
+      color: var(--muted);
+      font: 750 12px/1.25 var(--font-mono);
+      text-align: center;
+    }
+
+    .memory-ratio b {
+      display: block;
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .memory-scale {
+      position: relative;
+      height: 13px;
+      margin: 4px 0 10px;
+      overflow: hidden;
+      background: #e5f4f1;
+      border-radius: 999px;
+    }
+
+    .memory-scale::after {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0.5%;
+      min-width: 3px;
+      content: "";
+      background: var(--teal);
+      border-radius: 999px;
+      box-shadow: 0 0 0 2px rgba(11, 112, 104, 0.14);
+    }
+
+    .step-list {
+      display: grid;
+      gap: 8px;
+      padding: 0;
+      list-style: none;
+      counter-reset: step;
+    }
+
+    .step-list li {
+      position: relative;
+      padding-left: 31px;
+      color: var(--ink-soft);
+      font-size: 14px;
+      counter-increment: step;
+    }
+
+    .step-list li::before {
+      position: absolute;
+      top: 1px;
+      left: 0;
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      color: var(--teal-dark);
+      font: 750 11.5px var(--font-mono);
+      content: counter(step);
+      background: var(--teal-soft);
+      border: 1px solid #c8e4df;
+      border-radius: 7px;
+    }
+
+    .callout {
+      padding: 10px 12px;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      background: var(--teal-soft);
+      border: 1px solid #c9e5e0;
+      border-radius: 11px;
+    }
+
+    .callout.orange {
+      background: var(--orange-soft);
+      border-color: #efd5c1;
+    }
+
+    .callout.red {
+      color: #7f2b20;
+      background: var(--red-soft);
+      border-color: #f0c8c1;
+    }
+
+    .callout strong {
+      color: inherit;
+    }
+
+    .road-bar {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 14px 18px;
+      padding: 13px 16px;
+    }
+
+    .road-heading {
+      display: grid;
+      gap: 1px;
+      min-width: 155px;
+    }
+
+    .road-heading strong {
+      font-size: 15px;
+    }
+
+    .road-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px 13px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .road-field {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: min(100%, 250px);
+      flex: 1 1 230px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .road-field .road-select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .road-status-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      justify-self: end;
+      padding: 6px 10px;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      font-weight: 650;
+      background: #f5f9fa;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .road-status-wrap.is-closed {
+      color: var(--red);
+      background: var(--red-soft);
+      border-color: #efc9c2;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--teal);
+      border-radius: 50%;
+    }
+
+    .road-status-wrap.is-closed .status-dot {
+      background: var(--red);
+    }
+
+    .map-card {
+      padding-bottom: 14px;
+    }
+
+    .map-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-line {
+      display: inline-block;
+      width: 23px;
+      height: 4px;
+      border-radius: 999px;
+    }
+
+    .legend-line.tone-a {
+      background: var(--teal);
+    }
+
+    .legend-line.tone-b {
+      background: var(--orange);
+    }
+
+    .legend-line.closed {
+      height: 0;
+      background: transparent;
+      border-top: 3px dashed var(--red);
+      border-radius: 0;
+    }
+
+    .map-shape {
+      display: inline-block;
+      width: 23px;
+      height: 14px;
+      background: #fff;
+      border: 1.5px solid var(--line-strong);
+    }
+
+    .map-shape.door {
+      border-radius: 3px;
+    }
+
+    .map-shape.spot {
+      border-radius: 8px;
+    }
+
+    .campus-map {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 565px;
+      margin: 0 auto;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(11, 112, 104, 0.05), transparent 48%),
+        #f8fbfc;
+      border: 1px solid #d7e6e9;
+      border-radius: 14px;
+      touch-action: manipulation;
+    }
+
+    .road-edge {
+      cursor: pointer;
+      outline: none;
+    }
+
+    .road-edge:focus-visible .road-line {
+      stroke: var(--focus-ring, #1f8f86);
+      stroke-width: 8;
+      opacity: 0.35;
+    }
+
+    .road-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 18;
+      pointer-events: stroke;
+    }
+
+    .road-line {
+      fill: none;
+      stroke: #c7d6dd;
+      stroke-width: 3.2;
+      stroke-linecap: round;
+      pointer-events: none;
+      transition: stroke 0.15s ease;
+    }
+
+    .road-edge:hover .road-line {
+      stroke: #e2a363;
+    }
+
+    .road-edge.is-closed .road-line {
+      stroke: var(--red);
+      stroke-width: 5;
+      stroke-dasharray: 9 7;
+    }
+
+    .route-halo {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 12;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+
+    .route-line {
+      fill: none;
+      stroke-width: 5.4;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+
+    .route-line.tone-a {
+      stroke: var(--teal);
+    }
+
+    .route-line.tone-b {
+      stroke: var(--orange);
+    }
+
+    .map-node {
+      pointer-events: none;
+    }
+
+    .node-shape {
+      fill: #fff;
+      stroke: #829baa;
+      stroke-width: 2;
+      filter: drop-shadow(0 3px 5px rgba(23, 50, 71, 0.09));
+    }
+
+    .map-node.door .node-shape {
+      stroke-width: 2.4;
+    }
+
+    .map-node.tone-a .node-shape {
+      fill: var(--teal);
+      stroke: var(--teal-dark);
+    }
+
+    .map-node.tone-b .node-shape {
+      fill: #bc5928;
+      stroke: var(--orange-dark);
+    }
+
+    .node-label {
+      fill: var(--ink);
+      font: 680 16px var(--font-sans);
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .map-node.tone-a .node-label,
+    .map-node.tone-b .node-label {
+      fill: #fff;
+      font-weight: 740;
+    }
+
+    .node-badge {
+      fill: #fff;
+      stroke-width: 2.4;
+      filter: drop-shadow(0 2px 3px rgba(23, 50, 71, 0.16));
+    }
+
+    .map-node.tone-a .node-badge {
+      stroke: var(--teal);
+    }
+
+    .map-node.tone-b .node-badge {
+      stroke: var(--orange);
+    }
+
+    .node-badge-text {
+      font: 760 12.5px var(--font-mono);
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .map-node.tone-a .node-badge-text {
+      fill: var(--teal-dark);
+    }
+
+    .map-node.tone-b .node-badge-text {
+      fill: var(--orange-dark);
+    }
+
+    .map-caption {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .route-select-row {
+      display: grid;
+      gap: 5px;
+      margin-bottom: 11px;
+    }
+
+    .route-select-row label {
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 650;
+    }
+
+    .route-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .route-path {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      padding: 11px;
+      background: #f7fafb;
+      border: 1px solid #dce7ec;
+      border-radius: 12px;
+      line-height: 1.35;
+    }
+
+    .path-node {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 7px 4px 4px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 660;
+      background: #fff;
+      border: 1px solid #d6e2e8;
+      border-radius: 999px;
+    }
+
+    .path-node.is-door {
+      background: #eef5f8;
+      border-color: #bacfd9;
+    }
+
+    .path-node.is-intermediate-door {
+      background: var(--amber-soft);
+      border-color: #ead39b;
+    }
+
+    .path-order {
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      color: #fff;
+      font: 750 10.5px var(--font-mono);
+      background: var(--teal);
+      border-radius: 50%;
+    }
+
+    .route-path.tone-b .path-order {
+      background: var(--orange);
+    }
+
+    .path-arrow {
+      color: #91a4b0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .route-insight {
+      margin-top: 10px;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+    }
+
+    .example-note {
+      margin-top: 9px;
+      padding: 9px 11px;
+      color: #69470b;
+      font-size: 12.5px;
+      background: var(--amber-soft);
+      border: 1px solid #ead49e;
+      border-radius: 10px;
+    }
+
+    .example-note code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .trip-block {
+      margin-top: 10px;
+      padding: 11px;
+      border: 1px solid #d7e5e7;
+      border-radius: 13px;
+      background: #fbfdfd;
+    }
+
+    .trip-block.tone-a {
+      border-left: 4px solid var(--teal);
+    }
+
+    .trip-block.tone-b {
+      border-left: 4px solid var(--orange);
+    }
+
+    .trip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .trip-title {
+      font-size: 14px;
+      font-weight: 760;
+    }
+
+    .trip-block.tone-a .trip-title {
+      color: var(--teal-dark);
+    }
+
+    .trip-block.tone-b .trip-title {
+      color: var(--orange-dark);
+    }
+
+    .trip-meta {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .trip-block .route-path {
+      background: #fff;
+      border: 0;
+      padding: 0;
+    }
+
+    .route-empty {
+      padding: 16px;
+      text-align: center;
+      background: var(--red-soft);
+      border: 1px solid #efc8c1;
+      border-radius: 12px;
+    }
+
+    .route-empty strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #862d22;
+    }
+
+    .route-empty p {
+      color: #7c4b44;
+      font-size: 13.5px;
+    }
+
+    .route-empty .btn {
+      margin-top: 10px;
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mini-stat {
+      display: grid;
+      gap: 1px;
+      padding: 9px 10px;
+      background: #f6f9fa;
+      border: 1px solid #dce7eb;
+      border-radius: 10px;
+    }
+
+    .mini-stat strong {
+      font: 740 21px/1.2 var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-stat span {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .diag-flow {
+      margin: 10px 0;
+      padding: 9px 10px;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      background: #edf7f5;
+      border: 1px solid #cce4e0;
+      border-radius: 9px;
+    }
+
+    .diag-flow b {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .recompute-note {
+      color: var(--ink-soft);
+      font-size: 13.5px;
+    }
+
+    .explain-card {
+      display: grid;
+      gap: 13px;
+    }
+
+    .explain-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .code-block {
+      padding: 12px 14px;
+      overflow-x: auto;
+      color: #d7efe9;
+      font: 13px/1.58 var(--font-mono);
+      background: #153448;
+      border-radius: 12px;
+      tab-size: 2;
+    }
+
+    .rule-list,
+    .bullet-list {
+      display: grid;
+      gap: 6px;
+      padding-left: 1.15em;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+    }
+
+    .mask-panel {
+      display: grid;
+      gap: 10px;
+    }
+
+    .mask-row {
+      display: grid;
+      gap: 6px;
+      padding: 9px 10px;
+      background: #f7fafb;
+      border: 1px solid #dbe6eb;
+      border-radius: 11px;
+    }
+
+    .mask-row.target-row {
+      background: #fffaf0;
+      border-color: #ead9ae;
+    }
+
+    .mask-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mask-row-head strong {
+      font-size: 13px;
+    }
+
+    .mask-row-head span {
+      color: var(--muted);
+      font: 11.5px var(--font-mono);
+    }
+
+    .bit-grid {
+      display: grid;
+      grid-template-columns: repeat(13, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .bit-cell {
+      display: grid;
+      place-items: center;
+      gap: 1px;
+      min-width: 0;
+      min-height: 43px;
+      padding: 3px 1px;
+      color: #7c8f9c;
+      background: #eef3f5;
+      border: 1px solid #dde7eb;
+      border-radius: 7px;
+    }
+
+    .bit-index {
+      font: 600 9.5px var(--font-mono);
+    }
+
+    .bit-value {
+      font: 760 15px/1 var(--font-mono);
+    }
+
+    .bit-cell.bit-1.tone-a {
+      color: #fff;
+      background: var(--teal);
+      border-color: var(--teal-dark);
+    }
+
+    .bit-cell.bit-1.tone-b {
+      color: #fff;
+      background: var(--orange);
+      border-color: var(--orange-dark);
+    }
+
+    .bit-cell.target-1 {
+      color: #765409;
+      background: #fff0bf;
+      border-color: #d8b75c;
+    }
+
+    .bit-cell.target-0 {
+      color: #906c20;
+      background: #fffaf0;
+      border-color: #e4d4ad;
+    }
+
+    .bit-cell.is-door {
+      box-shadow: inset 0 3px 0 rgba(23, 50, 71, 0.22);
+    }
+
+    .bit-cell.matched {
+      outline: 2px solid rgba(35, 123, 77, 0.45);
+      outline-offset: -2px;
+    }
+
+    .mask-equation {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 9px 10px;
+      color: var(--ink-soft);
+      font: 650 12.5px/1.55 var(--font-mono);
+      background: #f3f8f9;
+      border: 1px solid #dae6eb;
+      border-radius: 9px;
+    }
+
+    .mask-equation .match-pill {
+      margin-left: auto;
+      padding: 2px 8px;
+      color: var(--green);
+      font-family: var(--font-sans);
+      font-weight: 760;
+      background: var(--green-soft);
+      border-radius: 999px;
+    }
+
+    .mask-caption {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .bit-legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .bit-legend i {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 4px;
+      border-radius: 2px;
+    }
+
+    footer {
+      padding: 10px 2px 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+    @media (max-width: 1180px) {
+      .heap-layout,
+      .billion-layout,
+      .campus-layout,
+      .explain-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .heap-svg {
+        max-height: 420px;
+      }
+
+      .teaching-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .teaching-grid > :last-child {
+        grid-column: 1 / -1;
+      }
+
+      .road-bar {
+        grid-template-columns: 1fr auto;
+      }
+
+      .road-heading {
+        grid-column: 1 / -1;
+      }
+
+      .road-controls {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 840px) {
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .tabs {
+        order: 3;
+        flex-basis: 100%;
+        justify-content: flex-start;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .top-actions {
+        margin-left: auto;
+      }
+
+      .shortcut-hint {
+        display: none;
+      }
+
+      .module-intro {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .intro-badges {
+        justify-content: flex-start;
+        min-width: 0;
+      }
+
+      .stat-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .billion-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .billion-detail {
+        grid-template-columns: auto 1fr;
+      }
+
+      .detail-copy {
+        grid-column: 1 / -1;
+      }
+
+      .road-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .road-status-wrap {
+        justify-self: start;
+      }
+
+      .teaching-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .teaching-grid > :last-child {
+        grid-column: auto;
+      }
+
+      .pagination {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .brand-title {
+        font-size: 18px;
+      }
+
+      .brand-mark {
+        width: 46px;
+        height: 46px;
+        border-radius: 13px;
+      }
+
+      .tab-btn {
+        flex: 1 0 auto;
+      }
+
+      .stat-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stream-banner {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .stream-banner > :last-child {
+        grid-column: 1 / -1;
+      }
+
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .compare-op {
+        min-height: 22px;
+      }
+
+      .memory-compare {
+        grid-template-columns: 1fr;
+      }
+
+      .billion-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .bit-grid {
+        gap: 2px;
+      }
+
+      .bit-cell {
+        min-height: 39px;
+      }
+
+      .bit-index {
+        font-size: 8.5px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span>A2</span><span>B2</span></div>
+      <div class="brand-copy">
+        <p class="eyebrow">数据结构课程设计 · 互动教学演示</p>
+        <h1 class="brand-title">从约束出发，让计算更轻</h1>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="演示模块">
+      <button class="tab-btn" id="tab-heap" type="button" role="tab" aria-controls="panel-heap" aria-selected="true" tabindex="0">
+        <span class="tab-no">01</span><span>A2 · 万人前十</span>
+      </button>
+      <button class="tab-btn" id="tab-billion" type="button" role="tab" aria-controls="panel-billion" aria-selected="false" tabindex="-1">
+        <span class="tab-no">02</span><span>A2 · 十亿取千</span>
+      </button>
+      <button class="tab-btn" id="tab-single" type="button" role="tab" aria-controls="panel-single" aria-selected="false" tabindex="-1">
+        <span class="tab-no">03</span><span>B2 · 单次游览</span>
+      </button>
+      <button class="tab-btn" id="tab-pair" type="button" role="tab" aria-controls="panel-pair" aria-selected="false" tabindex="-1">
+        <span class="tab-no">04</span><span>B2 · 两次游览</span>
+      </button>
+    </nav>
+
+    <div class="top-actions">
+      <span class="shortcut-hint">快捷键 1–4 · F 全屏</span>
+      <button class="btn ghost small" id="fullscreenBtn" type="button" aria-pressed="false">
+        <span id="fullscreenLabel">全屏演示</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="panel" id="panel-heap" role="tabpanel" aria-labelledby="tab-heap">
+      <div class="module-intro">
+        <div class="intro-copy">
+          <span class="kicker">A2 · 基本题 · 手写小根堆</span>
+          <h2>万人选十：堆顶就是当前录取线</h2>
+          <p class="section-lead">10,000 名考生按考号顺序流式生成，候选区始终只保留 10 人。每来一位，只需和堆顶比较；更强才替换，并用空穴下沉恢复小根堆。</p>
+        </div>
+        <div class="intro-badges" aria-label="关键规模">
+          <span class="badge">N = 10,000</span>
+          <span class="badge">K = 10</span>
+          <span class="badge subtle">候选元素 40 B</span>
+          <span class="badge subtle">种子 42</span>
+        </div>
+      </div>
+
+      <div class="stat-grid" aria-label="当前堆状态">
+        <div class="stat-card">
+          <span class="stat-label">已读人数</span>
+          <strong class="stat-value" id="heapProcessed">10,000</strong>
+          <span class="stat-note">共 10,000 人，始终不保存落选者</span>
+        </div>
+        <div class="stat-card orange">
+          <span class="stat-label">堆顶 / 第 10 名</span>
+          <strong class="stat-value text" id="heapRootValue">#02796 · 99.91</strong>
+          <span class="stat-note">当前最弱候选，也是十人的录取门槛</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">堆顶替换次数</span>
+          <strong class="stat-value" id="heapReplaced">69</strong>
+          <span class="stat-note">只有更强的新候选才触发下沉</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">与堆顶比较</span>
+          <strong class="stat-value" id="heapCompared">9,990</strong>
+          <span class="stat-note">满额后每来一人只比较一次</span>
+        </div>
+      </div>
+
+      <div class="heap-layout">
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <h3>小根堆状态</h3>
+              <span class="card-sub">根节点最弱；空穴下沉沿一条路径完成替换</span>
+            </div>
+            <span class="badge" id="heapStageBadge">读取完成</span>
+          </div>
+
+          <div class="stream-banner" aria-label="当前输入">
+            <div>
+              <span class="stream-label">当前输入</span>
+              <strong id="heapStreamTicket">#10000</strong>
+            </div>
+            <div>
+              <span class="stream-label">成绩 / 百分制</span>
+              <strong id="heapStreamScore">30.09</strong>
+            </div>
+            <div>
+              <span class="stream-label">排名键 rankKey</span>
+              <code id="heapStreamKey">1,967,605</code>
+            </div>
+          </div>
+
+          <div class="heap-svg-wrap">
+            <svg class="heap-svg" id="heapSvg" viewBox="0 0 740 365" role="img" aria-labelledby="heapSvgTitle heapSvgDesc">
+              <title id="heapSvgTitle">当前十名候选的小根堆</title>
+              <desc id="heapSvgDesc">堆顶是当前最弱候选，新候选替换后沿空穴路径下沉。</desc>
+            </svg>
+          </div>
+
+          <div class="timeline-wrap">
+            <div class="timeline-ticks" id="heapTicks" aria-hidden="true"></div>
+            <input class="timeline-range" id="heapSlider" type="range" min="0" max="10000" step="1" value="10000" aria-label="已读人数，0 到 10000">
+            <div class="timeline-labels">
+              <span>0 人</span>
+              <span>10 人建堆</span>
+              <span>10,000 人</span>
+            </div>
+          </div>
+
+          <div class="quick-row" aria-label="快速定位堆过程">
+            <button class="quick-btn" type="button" data-heap-jump="0">回到 0 人</button>
+            <button class="quick-btn" type="button" data-heap-jump="10">查看建堆完成</button>
+            <button class="quick-btn" type="button" data-heap-jump="first">跳到首次替换</button>
+            <button class="quick-btn" type="button" data-heap-jump="10000">查看最终名单</button>
+          </div>
+
+          <div class="control-row">
+            <button class="btn ghost" id="heapPrev" type="button">← 上一位</button>
+            <button class="btn primary" id="heapNext" type="button">下一位 →</button>
+            <button class="btn accent" id="heapNextReplace" type="button">下一替换</button>
+            <button class="btn soft" id="heapPlay" type="button" aria-pressed="false">播放替换</button>
+            <button class="btn ghost" id="heapReset" type="button">重置</button>
+          </div>
+        </article>
+
+        <aside class="side-stack">
+          <article class="card">
+            <div class="card-head">
+              <div class="card-title-wrap">
+                <h3>当前动作</h3>
+                <span class="card-sub">把“比较—替换—下沉”拆成一步一看</span>
+              </div>
+              <span class="badge" id="heapActionBadge">读取完成</span>
+            </div>
+            <div class="action-box" id="heapActionBox">
+              <div class="action-head">
+                <strong id="heapActionTitle">全部读取完成</strong>
+              </div>
+              <p id="heapActionText"></p>
+              <span class="sift-path" id="heapSift" hidden></span>
+            </div>
+            <div class="compare-panel" id="heapCompare" aria-live="polite"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div class="card-title-wrap">
+                <h3>整理后的 TOP 10</h3>
+                <span class="card-sub">堆内顺序 ≠ 最终名次；结束后才原地降序整理</span>
+              </div>
+            </div>
+            <table class="rank-table">
+              <thead>
+                <tr><th>名次</th><th>考号</th><th>成绩</th><th>状态</th></tr>
+              </thead>
+              <tbody id="topRows"></tbody>
+            </table>
+            <p class="table-note" id="tieNote"></p>
+          </article>
+        </aside>
+      </div>
+
+      <div class="teaching-grid">
+        <article class="card teach-card">
+          <h3>排名键：一次整数比较</h3>
+          <code class="formula">(成绩百分制 &lt;&lt; 16) | (65535 − 考号)</code>
+          <p>高 16 位保存成绩，低 16 位保存反向考号。整数越大优先级越高；同分时，小考号获得更大的低位。</p>
+          <p>例如第 1 名 <b>#05675 · 100.00</b> 的键为 <code>655,419,860</code>，第 10 名为 <code>654,832,915</code>。</p>
+        </article>
+        <article class="card teach-card">
+          <h3>小根堆：只维护门槛</h3>
+          <ul>
+            <li>父节点不大于子节点，因此堆顶是十人中最弱的候选。</li>
+            <li>满额后，新候选先与堆顶比较一次；不大于门槛就跳过。</li>
+            <li>替换后把新键放入堆顶，沿较小孩子一路下沉，直到恢复堆序。</li>
+          </ul>
+        </article>
+        <article class="card teach-card">
+          <h3>复杂度与存储</h3>
+          <code class="formula">O(N + R log K + K log K)　·　候选空间 O(K)</code>
+          <p><b>N = 10,000，K = 10：</b>候选元素只占 <b>40 B</b>；未进入前 10 的 9,990 人不保留。R 表示实际替换次数，当前为 <b>69</b> 次。</p>
+        </article>
+      </div>
+
+      <details class="mini-details">
+        <summary>复现参数与随机序列</summary>
+        <p>固定种子 <code>SEED = 42</code>；考号从 1 到 10,000；每名成绩取 <code>next15(state) % 10001</code>。更新式为 <code>state = state × 214013 + 2531011</code>（32 位无符号回绕），抽样为 <code>(state &gt;&gt; 16) &amp; 32767</code>。该序列用于可复现实验，不宣称均匀无偏或密码学安全。</p>
+      </details>
+    </section>
+
+    <section class="panel" id="panel-billion" role="tabpanel" aria-labelledby="tab-billion" hidden>
+      <div class="module-intro">
+        <div class="intro-copy">
+          <span class="kicker">A2 · 扩展题 · 流式 Top-1000</span>
+          <h2>十亿取千：把全量存储缩成 4 KB 窗口</h2>
+          <p class="section-lead">1,000,000,000 个 30 位整数依次到来，候选区固定保留 1,000 项；重复值不去重。下方按名次回放完整 1,000 项，可分页逐项核对。</p>
+        </div>
+        <div class="intro-badges" aria-label="关键规模">
+          <span class="badge">N = 1,000,000,000</span>
+          <span class="badge">K = 1,000</span>
+          <span class="badge subtle">候选元素 4,000 B</span>
+        </div>
+      </div>
+
+      <div class="stat-grid" aria-label="完整结果概览">
+        <div class="stat-card">
+          <span class="stat-label">最大值</span>
+          <strong class="stat-value" id="billionMax">0000000000</strong>
+          <span class="stat-note">完整 1,000 项的第 1 项</span>
+        </div>
+        <div class="stat-card orange">
+          <span class="stat-label">第 1,000 大</span>
+          <strong class="stat-value" id="billionLast">0000000000</strong>
+          <span class="stat-note">完整结果最后一项</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">保留数量</span>
+          <strong class="stat-value" id="billionCount">0</strong>
+          <span class="stat-note">重复值按出现次数保留</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">降序检查</span>
+          <strong class="stat-value text" id="billionSortCheck">检查中</strong>
+          <span class="stat-note">相邻项允许相等</span>
+        </div>
+      </div>
+
+      <div class="billion-layout">
+        <article class="card result-card">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <h3>完整 1,000 项结果浏览器</h3>
+              <span class="card-sub">默认每页 20 项；点击任一项查看该值与重复出现的位置</span>
+            </div>
+            <span class="source-pill">回放数据来自正式程序菜单2</span>
+          </div>
+
+          <div class="billion-toolbar">
+            <div class="toolbar-group">
+              <span class="range-label" id="billionRange" aria-live="polite">第 1–20 项 / 共 1,000 项</span>
+            </div>
+            <div class="toolbar-group">
+              <button class="btn small ghost" id="billionFirstBtn" type="button">第 1 项</button>
+              <button class="btn small ghost" id="billionLastBtn" type="button">第 1,000 项</button>
+              <label class="inline-field" for="billionPageSize">每页
+                <select class="select-input" id="billionPageSize">
+                  <option value="20" selected>20 项</option>
+                  <option value="50">50 项</option>
+                  <option value="100">100 项</option>
+                </select>
+              </label>
+              <label class="inline-field" for="billionJumpInput">定位名次
+                <input class="number-input" id="billionJumpInput" type="number" min="1" max="1000" value="1" inputmode="numeric">
+              </label>
+              <button class="btn small soft" id="billionJumpBtn" type="button">跳转</button>
+            </div>
+          </div>
+
+          <div class="billion-grid" id="billionGrid" aria-label="结果列表"></div>
+
+          <div class="billion-detail" id="billionDetail" aria-live="polite"></div>
+
+          <div class="pagination">
+            <div class="toolbar-group">
+              <button class="btn small ghost" id="billionPrev" type="button">← 上一页</button>
+              <div class="page-buttons" id="billionPageButtons" aria-label="分页"></div>
+              <button class="btn small ghost" id="billionNext" type="button">下一页 →</button>
+            </div>
+            <span class="pager-text" id="billionPageLabel"></span>
+          </div>
+        </article>
+
+        <aside class="side-stack">
+          <article class="card">
+            <div class="card-head">
+              <div class="card-title-wrap">
+                <h3>为什么只需 1,000 个位置？</h3>
+                <span class="card-sub">只比较元素本身，不保存十亿项</span>
+              </div>
+            </div>
+            <div class="memory-compare" aria-label="候选元素与全量元素存储对比">
+              <div class="memory-box candidate">
+                <span>1,000 × 4 B</span>
+                <strong>4,000 B</strong>
+              </div>
+              <div class="memory-ratio">相差<b>× 1,000,000</b></div>
+              <div class="memory-box full">
+                <span>10⁹ × 4 B</span>
+                <strong>4,000,000,000 B</strong>
+              </div>
+            </div>
+            <div class="memory-scale" aria-hidden="true"></div>
+            <p class="card-sub">仅比较候选与全量数组的元素存储；不含容器元数据、共享输入或进程总内存。</p>
+            <code class="formula" style="margin-top: 10px;">next30 = (next15() &lt;&lt; 15) | next15()</code>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div class="card-title-wrap">
+                <h3>流式筛选四步</h3>
+                <span class="card-sub">理论复杂度 O(N log K)，候选空间 O(K)</span>
+              </div>
+            </div>
+            <ol class="step-list">
+              <li>种子 42 调用两次 15 位抽样，拼成一个 30 位整数。</li>
+              <li>前 1,000 项收满后，自底向上建立小根堆。</li>
+              <li>后续每个值只与堆顶比较；更大才替换，重复值照常保留。</li>
+              <li>读完执行 <code>finish</code>，原地整理成降序的 1,000 项。</li>
+            </ol>
+            <p class="callout" style="margin-top: 11px;"><strong>结果回放：</strong>下方列表按名次静态展示；“回放数据来自正式程序菜单2”，不代替实际运行。</p>
+          </article>
+        </aside>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-single" role="tabpanel" aria-labelledby="tab-single" hidden>
+      <div class="module-intro">
+        <div class="intro-copy">
+          <span class="kicker">B2 · 基本题 · DFS 完整枚举</span>
+          <h2>单次游览：从一门进、另一门出，覆盖九个景点</h2>
+          <p class="section-lead">只记录终点编号大于起点的路线，消除正反重复；单次游览允许中途经过其他校门，因此到达校门后不能提前停止搜索。</p>
+        </div>
+        <div class="intro-badges" aria-label="原图规模与结果">
+          <span class="badge"><strong data-bind="singleNorm">—</strong>&nbsp;条规范路线</span>
+          <span class="badge subtle"><strong data-bind="singleDirected">—</strong>&nbsp;种有向走法</span>
+          <span class="badge subtle">13 顶点 · 23 边</span>
+        </div>
+      </div>
+
+      <div class="road-bar card">
+        <div class="road-heading">
+          <span class="kicker">道路实验</span>
+          <strong>封一条路，重新计算整张图</strong>
+        </div>
+        <div class="road-controls">
+          <label class="road-field" for="singleRoadSelect">封闭道路
+            <select class="road-select road-select-input" id="singleRoadSelect"></select>
+          </label>
+          <div class="road-actions">
+            <button class="btn small soft" type="button" data-example="single">任务书单次示例</button>
+            <button class="btn small ghost" type="button" data-road-close="8-11">试封 一食堂—教学楼</button>
+            <button class="btn small ghost" type="button" data-road-close="1-12">试封 南门—办公楼</button>
+            <button class="btn small ghost" type="button" data-road-reset disabled>恢复原图</button>
+          </div>
+        </div>
+        <div class="road-status-wrap" id="singleRoadStatusWrap">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="singleRoadStatus">原图 · 全部通行</span>
+        </div>
+      </div>
+
+      <div class="campus-layout">
+        <article class="card map-card">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <h3>校园路线图</h3>
+              <span class="card-sub">点击任一路段切换封路；再次点击恢复</span>
+            </div>
+            <span class="badge" id="singleMapBadge">路线 01 / 45</span>
+          </div>
+          <div class="map-legend" aria-label="图例">
+            <span class="legend-item"><i class="legend-line tone-a"></i>行进路线</span>
+            <span class="legend-item"><i class="legend-line closed"></i>已封道路</span>
+            <span class="legend-item"><i class="map-shape door"></i>校门（方角）</span>
+            <span class="legend-item"><i class="map-shape spot"></i>景点（圆角）</span>
+          </div>
+          <svg class="campus-map" id="singleMap" viewBox="0 0 680 620" role="group" aria-label="校园单次游览路线图"></svg>
+          <p class="map-caption">数字表示行进顺序；路线按小编号门在前展示。位置为原图关系示意，未按实际距离绘制。</p>
+        </article>
+
+        <aside class="side-stack">
+          <article class="card route-card">
+            <div class="card-head">
+              <div class="card-title-wrap">
+                <h3>逐条选择</h3>
+                <span class="card-sub">路线 <span id="singlePosition">01</span> / <span data-bind="singleNorm">—</span> · 每趟反向不重复列出</span>
+              </div>
+              <div class="route-nav">
+                <button class="btn small ghost" id="singlePrev" type="button">上一条</button>
+                <button class="btn small ghost" id="singleNext" type="button">下一条</button>
+              </div>
+            </div>
+            <div class="route-select-row">
+              <label for="singleSelect">选择单次路线</label>
+              <select class="route-select" id="singleSelect"></select>
+            </div>
+            <div id="singleEmpty" class="route-empty" hidden>
+              <strong>当前图没有可行的单次路线</strong>
+              <p>已按当前道路重新执行 DFS；恢复道路或点击“任务书单次示例”查看原图结果。</p>
+              <button class="btn primary small" type="button" data-road-reset>恢复原图</button>
+            </div>
+            <div id="singleRouteBody">
+              <div class="route-meta" id="singleMeta"></div>
+              <div class="route-path" id="singlePath" role="list"></div>
+              <p class="route-insight" id="singleInsight"></p>
+              <div class="example-note" id="singleExampleNote" hidden>
+                <b>任务书单次示例：</b><code>0-4-5-6-7-9-10-8-11-12-1</code>。它覆盖全部九个景点，从北门进、南门出，同分方向规则下保持不变。
+              </div>
+            </div>
+          </article>
+
+          <article class="card recompute-card">
+            <div class="card-head">
+              <div class="card-title-wrap">
+                <h3>当前图重算诊断</h3>
+                <span class="card-sub">每次封路都重新 DFS 与互补配对</span>
+              </div>
+              <span class="badge" id="singleRecomputeBadge">原图</span>
+            </div>
+            <div class="mini-stats">
+              <div class="mini-stat">
+                <strong><span data-bind="singleNorm">—</span> / <span data-bind="singleDirected">—</span></strong>
+                <span>规范单次 / 有向走法</span>
+              </div>
+              <div class="mini-stat">
+                <strong><span data-bind="pairNorm">—</span> / <span data-bind="pairDirected">—</span></strong>
+                <span>规范两次 / 有向走法</span>
+              </div>
+            </div>
+            <div class="diag-flow">
+              DFS 调用 <b data-bind="dfsCalls">—</b> 次 → 双门候选 <b data-bind="candNorth">—</b> + <b data-bind="candOther">—</b> → 互补比较 <b data-bind="pairComparisons">—</b> 次 → 命中 <b data-bind="pairNorm">—</b> 组
+            </div>
+            <p class="recompute-note" id="singleRecomputeNote"></p>
+            <div class="callout red" id="singleNoSolution" style="margin-top: 9px;" hidden>
+              <strong>当前图无解：</strong>没有单次路线满足条件，路线区与地图已清空。
+            </div>
+          </article>
+        </aside>
+      </div>
+
+      <article class="card explain-card" id="singleDfsCard">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <span class="kicker">算法透视</span>
+            <h3>DFS 如何做到不重不漏？</h3>
+            <span class="card-sub">回溯路径 + 按值传递掩码；先记录，再判断是否剪枝</span>
+          </div>
+        </div>
+        <div class="explain-grid">
+          <div style="display: grid; gap: 10px;">
+            <pre class="code-block"><code>for start in [0, 1, 2]:
+  DFS(start, start, path=[start], mask=1&lt;&lt;start)
+
+DFS(start, u, path, mask):
+  if u 是校门且 u &gt; start:
+    若 (mask &amp; SPOTS) == SPOTS：记录单次路线
+  if ((DOORS &amp; ~mask) &gt;&gt; (start + 1)) == 0: return
+  for v in adj[u]:
+    if mask &amp; (1 &lt;&lt; v): continue
+    path.push(v); DFS(v, mask | (1 &lt;&lt; v)); path.pop()</code></pre>
+            <ul class="rule-list">
+              <li><b>方向去重：</b>同一对端点只从小编号门开始，且只记录终点 <code>u &gt; start</code>，所以正反方向恰好保留一条。</li>
+              <li><b>允许途经校门：</b>单次游览可在中途经过其他门，记录到门后仍继续搜索，不能提前停止。</li>
+              <li><b>剪枝依据：</b>若已没有编号更大的未访问校门，继续搜索不可能得到新的规范化终点，可以立即返回。</li>
+            </ul>
+          </div>
+          <div class="mask-panel" id="singleMaskPanel"></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel" id="panel-pair" role="tabpanel" aria-labelledby="tab-pair" hidden>
+      <div class="module-intro">
+        <div class="intro-copy">
+          <span class="kicker">B2 · 扩展题 · DFS + 位掩码互补</span>
+          <h2>两次游览：两趟互不相交，恰好覆盖全部顶点</h2>
+          <p class="section-lead">每趟只含两座不同的校门作为端点。四座门恰好分给两趟，因此必然只有一趟含北门；搜索与配对分离，再用 13 位掩码的互补关系直接判断。</p>
+        </div>
+        <div class="intro-badges" aria-label="原图规模与结果">
+          <span class="badge orange"><strong data-bind="pairNorm">—</strong>&nbsp;组规范方案</span>
+          <span class="badge subtle"><strong data-bind="pairDirected">—</strong>&nbsp;种有向走法</span>
+          <span class="badge subtle">每趟仅两端为门</span>
+        </div>
+      </div>
+
+      <div class="road-bar card">
+        <div class="road-heading">
+          <span class="kicker">道路实验</span>
+          <strong>封一条路，重新计算整张图</strong>
+        </div>
+        <div class="road-controls">
+          <label class="road-field" for="pairRoadSelect">封闭道路
+            <select class="road-select road-select-input" id="pairRoadSelect"></select>
+          </label>
+          <div class="road-actions">
+            <button class="btn small soft" type="button" data-example="pair">任务书两次示例</button>
+            <button class="btn small ghost" type="button" data-road-close="8-11">试封 一食堂—教学楼</button>
+            <button class="btn small ghost" type="button" data-road-close="1-12">试封 南门—办公楼</button>
+            <button class="btn small ghost" type="button" data-road-reset disabled>恢复原图</button>
+          </div>
+        </div>
+        <div class="road-status-wrap" id="pairRoadStatusWrap">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="pairRoadStatus">原图 · 全部通行</span>
+        </div>
+      </div>
+
+      <div class="campus-layout">
+        <article class="card map-card">
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <h3>校园路线图</h3>
+              <span class="card-sub">两趟使用不同颜色；点击任一路段切换封路</span>
+            </div>
+            <span class="badge orange" id="pairMapBadge">方案 01 / 10</span>
+          </div>
+          <div class="map-legend" aria-label="图例">
+            <span class="legend-item"><i class="legend-line tone-a"></i>第一趟 · 含北门</span>
+            <span class="legend-item"><i class="legend-line tone-b"></i>第二趟</span>
+            <span class="legend-item"><i class="legend-line closed"></i>已封道路</span>
+            <span class="legend-item"><i class="map-shape door"></i>校门</span>
+          </div>
+          <svg class="campus-map" id="pairMap" viewBox="0 0 680 620" role="group" aria-label="校园两次游览路线图"></svg>
+          <p class="map-caption">每趟从编号较小的校门出发；含北门的行程排在第一趟。数字是各趟内部的途经顺序。</p>
+        </article>
+
+        <aside class="side-stack">
+          <article class="card route-card">
+            <div class="card-head">
+              <div class="card-title-wrap">
+                <h3>逐组选择</h3>
+                <span class="card-sub">方案 <span id="pairPosition">01</span> / <span data-bind="pairNorm">—</span> · 两趟交换次序不重复</span>
+              </div>
+              <div class="route-nav">
+                <button class="btn small ghost" id="pairPrev" type="button">上一组</button>
+                <button class="btn small ghost" id="pairNext" type="button">下一组</button>
+              </div>
+            </div>
+            <div class="route-select-row">
+              <label for="pairSelect">选择两次游览方案</label>
+              <select class="route-select" id="pairSelect"></select>
+            </div>
+            <div id="pairEmpty" class="route-empty" hidden>
+              <strong>当前图没有可行的两次方案</strong>
+              <p>已按当前道路重新执行 DFS 与互补配对，结果集为空；单次游览仍可单独查看。</p>
+              <button class="btn primary small" type="button" data-road-reset>恢复原图</button>
+            </div>
+            <div id="pairRouteBody">
+              <div class="route-meta">
+                <span class="badge">四座校门各用一次</span>
+                <span class="badge subtle">九个景点无重复</span>
+                <span class="badge subtle">每趟仅两端为门</span>
+              </div>
+              <div id="pairTrips"></div>
+              <div class="example-note" id="pairExampleNote" hidden>
+                <b>任务书原示例：</b><code>2-9-5-6-4-0</code> 与 <code>3-7-10-8-11-12-1</code>。按“每趟小编号门在前、含北门一趟在前”统一方向后，两条分别反向为当前方案：<code>0-4-6-5-9-2</code> 与 <code>1-12-11-8-10-7-3</code>。
+              </div>
+            </div>
+          </article>
+
+          <article class="card recompute-card">
+            <div class="card-head">
+              <div class="card-title-wrap">
+                <h3>当前图重算诊断</h3>
+                <span class="card-sub">每次封路都重新 DFS 与互补配对</span>
+              </div>
+              <span class="badge orange" id="pairRecomputeBadge">原图</span>
+            </div>
+            <div class="mini-stats">
+              <div class="mini-stat">
+                <strong><span data-bind="pairNorm">—</span> / <span data-bind="pairDirected">—</span></strong>
+                <span>规范两次 / 有向走法</span>
+              </div>
+              <div class="mini-stat">
+                <strong><span data-bind="singleNorm">—</span> / <span data-bind="singleDirected">—</span></strong>
+                <span>规范单次 / 有向走法</span>
+              </div>
+            </div>
+            <div class="diag-flow">
+              DFS 调用 <b data-bind="dfsCalls">—</b> 次 → 双门候选 <b data-bind="candNorth">—</b> + <b data-bind="candOther">—</b> → 互补比较 <b data-bind="pairComparisons">—</b> 次 → 命中 <b data-bind="pairNorm">—</b> 组
+            </div>
+            <p class="recompute-note" id="pairRecomputeNote"></p>
+            <div class="callout red" id="pairNoSolution" style="margin-top: 9px;" hidden>
+              <strong>当前图无解：</strong>没有两次方案满足互不重叠且完整覆盖，配对结果区已清空。
+            </div>
+          </article>
+        </aside>
+      </div>
+
+      <article class="card explain-card" id="pairMaskCard">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <span class="kicker">算法透视</span>
+            <h3>为什么一次异或就能判断互补？</h3>
+            <span class="card-sub">用 13 位掩码表示顶点集合：不重叠且完整覆盖 ⇔ B = ALL ^ A</span>
+          </div>
+        </div>
+        <div class="explain-grid">
+          <div style="display: grid; gap: 10px;">
+            <pre class="code-block"><code>// 搜索：记录路径恰好含两座门的候选
+if (popcount(mask &amp; DOORS) == 2):
+  if (mask &amp; 1): northPaths.push(path, mask)
+  else:           otherPaths.push(path, mask)
+
+// 配对：搜索与配对完全分离
+ALL = (1 &lt;&lt; 13) - 1      // 8191
+for a in northPaths:
+  missing = ALL ^ a.mask
+  for b in otherPaths:
+    ++comparisons
+    if b.mask == missing: 记录 (a, b)</code></pre>
+            <ul class="rule-list">
+              <li><b>恰好一趟含北门：</b>两趟共有四座不同端点门，必用完四座门；含北门的一趟只会在 <code>northPaths</code> 中。</li>
+              <li><b>互补即合法：</b><code>ALL ^ a.mask</code> 把 13 位逐个取反；若 <code>b.mask</code> 与之相等，两趟既无重叠也无遗漏。</li>
+              <li><b>保留不同走法：</b>配对只比较掩码，不合并相同掩码的不同节点顺序；比较次数固定为 <code>M × N</code>。</li>
+            </ul>
+          </div>
+          <div class="mask-panel" id="pairMaskPanel"></div>
+        </div>
+      </article>
+    </section>
+
+    <footer>完全离线 · 无外部依赖 · 界面中的路线与配对均按当前道路实时计算</footer>
+  </main>
+
+  <script type="application/json" id="billion-data">[1073741823,1073741822,1073741821,1073741820,1073741820,1073741819,1073741818,1073741817,1073741815,1073741814,1073741814,1073741813,1073741812,1073741811,1073741810,1073741809,1073741808,1073741807,1073741807,1073741806,1073741805,1073741804,1073741802,1073741801,1073741801,1073741800,1073741799,1073741798,1073741797,1073741796,1073741795,1073741794,1073741794,1073741793,1073741792,1073741791,1073741789,1073741788,1073741788,1073741787,1073741786,1073741785,1073741784,1073741783,1073741782,1073741781,1073741780,1073741780,1073741779,1073741777,1073741776,1073741775,1073741774,1073741774,1073741773,1073741772,1073741771,1073741770,1073741769,1073741768,1073741767,1073741767,1073741766,1073741764,1073741763,1073741762,1073741761,1073741761,1073741760,1073741759,1073741757,1073741756,1073741754,1073741754,1073741753,1073741751,1073741750,1073741749,1073741748,1073741748,1073741747,1073741746,1073741745,1073741744,1073741742,1073741742,1073741741,1073741741,1073741739,1073741737,1073741736,1073741735,1073741735,1073741733,1073741732,1073741731,1073741729,1073741729,1073741728,1073741728,1073741726,1073741725,1073741724,1073741723,1073741722,1073741722,1073741721,1073741720,1073741719,1073741718,1073741716,1073741716,1073741715,1073741715,1073741713,1073741712,1073741711,1073741710,1073741709,1073741708,1073741707,1073741706,1073741704,1073741703,1073741703,1073741702,1073741701,1073741700,1073741699,1073741698,1073741696,1073741696,1073741695,1073741694,1073741693,1073741691,1073741690,1073741690,1073741689,1073741688,1073741687,1073741686,1073741685,1073741684,1073741683,1073741682,1073741681,1073741680,1073741678,1073741677,1073741677,1073741676,1073741675,1073741674,1073741673,1073741672,1073741671,1073741670,1073741669,1073741669,1073741665,1073741664,1073741663,1073741663,1073741662,1073741661,1073741660,1073741659,1073741658,1073741656,1073741656,1073741655,1073741653,1073741652,1073741651,1073741650,1073741650,1073741649,1073741648,1073741647,1073741646,1073741645,1073741644,1073741643,1073741643,1073741642,1073741640,1073741639,1073741638,1073741637,1073741637,1073741636,1073741635,1073741634,1073741633,1073741631,1073741631,1073741630,1073741630,1073741628,1073741627,1073741626,1073741624,1073741624,1073741623,1073741622,1073741620,1073741618,1073741618,1073741617,1073741617,1073741615,1073741614,1073741613,1073741612,1073741611,1073741611,1073741610,1073741609,1073741608,1073741606,1073741605,1073741605,1073741604,1073741603,1073741601,1073741600,1073741599,1073741598,1073741597,1073741596,1073741595,1073741593,1073741592,1073741592,1073741591,1073741590,1073741589,1073741588,1073741587,1073741586,1073741585,1073741585,1073741583,1073741582,1073741580,1073741579,1073741579,1073741577,1073741576,1073741575,1073741574,1073741573,1073741572,1073741571,1073741571,1073741570,1073741568,1073741567,1073741566,1073741565,1073741565,1073741563,1073741562,1073741560,1073741559,1073741558,1073741558,1073741557,1073741555,1073741554,1073741553,1073741552,1073741552,1073741551,1073741550,1073741549,1073741548,1073741547,1073741546,1073741545,1073741545,1073741544,1073741542,1073741541,1073741540,1073741539,1073741539,1073741538,1073741537,1073741536,1073741535,1073741533,1073741533,1073741532,1073741532,1073741530,1073741529,1073741528,1073741527,1073741526,1073741526,1073741525,1073741524,1073741523,1073741522,1073741520,1073741520,1073741519,1073741515,1073741514,1073741513,1073741512,1073741511,1073741510,1073741509,1073741507,1073741507,1073741506,1073741506,1073741504,1073741503,1073741502,1073741501,1073741500,1073741499,1073741498,1073741497,1073741495,1073741494,1073741493,1073741492,1073741491,1073741490,1073741489,1073741488,1073741487,1073741487,1073741486,1073741485,1073741484,1073741482,1073741481,1073741481,1073741480,1073741479,1073741478,1073741477,1073741476,1073741475,1073741474,1073741473,1073741472,1073741471,1073741469,1073741468,1073741468,1073741467,1073741466,1073741465,1073741464,1073741463,1073741460,1073741460,1073741459,1073741457,1073741456,1073741455,1073741454,1073741454,1073741453,1073741452,1073741451,1073741450,1073741449,1073741447,1073741447,1073741446,1073741444,1073741443,1073741442,1073741441,1073741441,1073741440,1073741439,1073741438,1073741437,1073741436,1073741435,1073741434,1073741434,1073741433,1073741431,1073741430,1073741429,1073741428,1073741426,1073741425,1073741424,1073741422,1073741421,1073741421,1073741418,1073741417,1073741416,1073741415,1073741415,1073741414,1073741413,1073741412,1073741411,1073741409,1073741409,1073741408,1073741408,1073741406,1073741405,1073741404,1073741403,1073741402,1073741401,1073741400,1073741399,1073741397,1073741396,1073741396,1073741395,1073741395,1073741393,1073741392,1073741391,1073741390,1073741389,1073741389,1073741388,1073741386,1073741384,1073741383,1073741383,1073741382,1073741381,1073741380,1073741379,1073741378,1073741376,1073741376,1073741375,1073741374,1073741373,1073741371,1073741370,1073741369,1073741368,1073741367,1073741366,1073741365,1073741364,1073741362,1073741358,1073741357,1073741356,1073741355,1073741354,1073741353,1073741352,1073741351,1073741350,1073741349,1073741349,1073741348,1073741346,1073741345,1073741344,1073741343,1073741343,1073741342,1073741341,1073741340,1073741339,1073741338,1073741337,1073741336,1073741336,1073741335,1073741333,1073741332,1073741331,1073741330,1073741330,1073741329,1073741328,1073741327,1073741326,1073741324,1073741323,1073741321,1073741320,1073741319,1073741318,1073741317,1073741317,1073741316,1073741315,1073741314,1073741313,1073741311,1073741310,1073741310,1073741308,1073741307,1073741306,1073741305,1073741304,1073741304,1073741303,1073741302,1073741301,1073741300,1073741298,1073741298,1073741297,1073741297,1073741295,1073741293,1073741292,1073741291,1073741291,1073741290,1073741289,1073741288,1073741286,1073741285,1073741285,1073741284,1073741283,1073741282,1073741281,1073741280,1073741279,1073741278,1073741278,1073741277,1073741276,1073741275,1073741273,1073741272,1073741272,1073741271,1073741270,1073741269,1073741268,1073741267,1073741266,1073741265,1073741265,1073741264,1073741263,1073741262,1073741259,1073741259,1073741258,1073741257,1073741256,1073741255,1073741254,1073741253,1073741252,1073741251,1073741251,1073741248,1073741247,1073741246,1073741245,1073741244,1073741243,1073741241,1073741238,1073741238,1073741237,1073741235,1073741234,1073741233,1073741232,1073741232,1073741231,1073741230,1073741229,1073741228,1073741227,1073741226,1073741225,1073741225,1073741224,1073741222,1073741221,1073741220,1073741219,1073741219,1073741218,1073741217,1073741216,1073741215,1073741213,1073741213,1073741212,1073741212,1073741210,1073741209,1073741208,1073741207,1073741206,1073741206,1073741204,1073741203,1073741200,1073741200,1073741199,1073741199,1073741197,1073741196,1073741195,1073741194,1073741193,1073741193,1073741192,1073741191,1073741190,1073741189,1073741187,1073741187,1073741186,1073741186,1073741184,1073741183,1073741181,1073741180,1073741180,1073741178,1073741177,1073741175,1073741174,1073741174,1073741173,1073741172,1073741171,1073741170,1073741168,1073741167,1073741167,1073741166,1073741165,1073741164,1073741162,1073741161,1073741160,1073741159,1073741158,1073741157,1073741155,1073741154,1073741153,1073741153,1073741152,1073741150,1073741148,1073741147,1073741147,1073741146,1073741145,1073741144,1073741143,1073741141,1073741140,1073741140,1073741139,1073741137,1073741136,1073741135,1073741134,1073741134,1073741133,1073741132,1073741131,1073741130,1073741129,1073741128,1073741127,1073741127,1073741126,1073741124,1073741123,1073741122,1073741121,1073741121,1073741120,1073741119,1073741118,1073741117,1073741115,1073741115,1073741114,1073741114,1073741112,1073741111,1073741110,1073741109,1073741108,1073741107,1073741106,1073741105,1073741104,1073741102,1073741101,1073741099,1073741098,1073741097,1073741096,1073741095,1073741094,1073741093,1073741092,1073741091,1073741089,1073741089,1073741088,1073741088,1073741086,1073741085,1073741084,1073741083,1073741082,1073741082,1073741081,1073741080,1073741079,1073741077,1073741076,1073741076,1073741075,1073741073,1073741072,1073741071,1073741070,1073741069,1073741069,1073741068,1073741067,1073741064,1073741063,1073741063,1073741062,1073741061,1073741060,1073741059,1073741058,1073741057,1073741056,1073741056,1073741055,1073741054,1073741053,1073741051,1073741050,1073741050,1073741049,1073741048,1073741047,1073741046,1073741045,1073741044,1073741043,1073741042,1073741041,1073741038,1073741036,1073741036,1073741035,1073741034,1073741033,1073741032,1073741031,1073741030,1073741029,1073741029,1073741028,1073741026,1073741025,1073741024,1073741023,1073741023,1073741022,1073741021,1073741020,1073741019,1073741018,1073741017,1073741016,1073741016,1073741015,1073741013,1073741012,1073741011,1073741010,1073741010,1073741009,1073741008,1073741007,1073741006,1073741004,1073741004,1073741003,1073741003,1073741001,1073741000,1073740999,1073740998,1073740997,1073740997,1073740996,1073740995,1073740994,1073740993,1073740991,1073740991,1073740990,1073740990,1073740988,1073740987,1073740986,1073740985,1073740984,1073740984,1073740983,1073740982,1073740981,1073740980,1073740978,1073740978,1073740977,1073740977,1073740975,1073740974,1073740972,1073740971,1073740971,1073740969,1073740968,1073740966,1073740965,1073740965,1073740964,1073740963,1073740962,1073740961,1073740960,1073740959,1073740958,1073740958,1073740957,1073740955,1073740953,1073740952,1073740952,1073740951,1073740950,1073740949,1073740948,1073740947,1073740946,1073740945,1073740944,1073740944,1073740943,1073740941,1073740940,1073740939,1073740938,1073740938,1073740937,1073740936,1073740935,1073740934,1073740933,1073740931,1073740931,1073740930,1073740928,1073740927,1073740926,1073740925,1073740925,1073740924,1073740923,1073740922,1073740921,1073740920,1073740919,1073740918,1073740918,1073740917,1073740915,1073740914,1073740913,1073740912,1073740912,1073740911,1073740910,1073740909,1073740908,1073740906,1073740906,1073740905,1073740905,1073740903,1073740902,1073740901,1073740900,1073740899,1073740899,1073740898,1073740897,1073740896,1073740895,1073740893,1073740893,1073740892,1073740892,1073740890,1073740889,1073740886,1073740886,1073740885,1073740884,1073740883,1073740882,1073740880,1073740880,1073740879,1073740879,1073740877,1073740876,1073740875,1073740874,1073740873,1073740873,1073740872,1073740870,1073740868,1073740867,1073740867,1073740866,1073740865,1073740864,1073740863,1073740862,1073740861,1073740860,1073740860,1073740859,1073740858,1073740857,1073740855,1073740854,1073740854,1073740853,1073740852,1073740851,1073740850,1073740849,1073740848,1073740847,1073740847,1073740846,1073740845,1073740844,1073740842,1073740841,1073740841,1073740840,1073740839,1073740838,1073740837,1073740836,1073740835,1073740833,1073740833,1073740832,1073740830,1073740829,1073740828,1073740827,1073740827,1073740826,1073740825,1073740823,1073740822,1073740821,1073740820,1073740820,1073740819]</script>
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (id) => document.getElementById(id);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const fmtInt = new Intl.NumberFormat("zh-CN");
+      const pad2 = (value) => String(value).padStart(2, "0");
+      const pad5 = (value) => String(value).padStart(5, "0");
+      const fmtScore = (cents) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+
+      const bindText = (name, value) => {
+        $$(`[data-bind="${name}"]`).forEach((node) => {
+          node.textContent = value;
+        });
+      };
+
+      // 顶部模块切换与全屏
+      const tabButtons = [$("tab-heap"), $("tab-billion"), $("tab-single"), $("tab-pair")];
+      const panels = [$("panel-heap"), $("panel-billion"), $("panel-single"), $("panel-pair")];
+      let activeTab = 0;
+
+      function setActiveTab(index, options = {}) {
+        activeTab = Math.max(0, Math.min(3, index));
+        tabButtons.forEach((button, i) => {
+          const selected = i === activeTab;
+          button.setAttribute("aria-selected", String(selected));
+          button.tabIndex = selected ? 0 : -1;
+          panels[i].hidden = !selected;
+        });
+        if (options.focusTab) {
+          tabButtons[activeTab].focus();
+        }
+        if (options.scroll !== false) {
+          window.scrollTo({ top: 0, behavior: "auto" });
+        }
+      }
+
+      tabButtons.forEach((button, i) => {
+        button.addEventListener("click", () => setActiveTab(i));
+        button.addEventListener("keydown", (event) => {
+          let next = null;
+          if (event.key === "ArrowRight") next = (i + 1) % tabButtons.length;
+          if (event.key === "ArrowLeft") next = (i + tabButtons.length - 1) % tabButtons.length;
+          if (event.key === "Home") next = 0;
+          if (event.key === "End") next = tabButtons.length - 1;
+          if (next !== null) {
+            event.preventDefault();
+            setActiveTab(next, { focusTab: true, scroll: false });
+          }
+        });
+      });
+
+      async function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (error) {
+          // 浏览器若禁止全屏，不影响其余离线演示功能。
+        }
+      }
+
+      $("fullscreenBtn").addEventListener("click", toggleFullscreen);
+      document.addEventListener("fullscreenchange", () => {
+        const active = Boolean(document.fullscreenElement);
+        $("fullscreenBtn").setAttribute("aria-pressed", String(active));
+        $("fullscreenLabel").textContent = active ? "退出全屏" : "全屏演示";
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        const target = event.target;
+        const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "select" || tag === "textarea" || (target && target.isContentEditable)) return;
+        if (["1", "2", "3", "4"].includes(event.key)) {
+          setActiveTab(Number(event.key) - 1);
+          return;
+        }
+        if (event.key.toLowerCase() === "f") {
+          toggleFullscreen();
+        }
+      });
+
+      // ====================================================================
+      // A2 基本题：万人选十与手写小根堆过程
+      // ====================================================================
+      const ID_BITS = 16;
+      const ID_MASK = 65535;
+      const SEED = 42;
+      const TOTAL_CANDIDATES = 10000;
+      const HEAP_CAPACITY = 10;
+
+      function makeCandidateData() {
+        let generatorState = SEED;
+        const next15 = () => {
+          generatorState = (Math.imul(generatorState, 214013) + 2531011) >>> 0;
+          return (generatorState >>> 16) & 32767;
+        };
+        const items = [];
+        for (let ticket = 1; ticket <= TOTAL_CANDIDATES; ticket += 1) {
+          const cents = next15() % 10001;
+          const key = ((cents << ID_BITS) | (ID_MASK - ticket)) >>> 0;
+          items.push({ ticket, cents, key });
+        }
+        return items;
+      }
+
+      function siftDown(heap, startPosition) {
+        let position = startPosition;
+        const item = heap[position];
+        const length = heap.length;
+        let child = position * 2 + 1;
+        while (child < length) {
+          const right = child + 1;
+          if (right < length && heap[right].key < heap[child].key) {
+            child = right;
+          }
+          if (item.key <= heap[child].key) break;
+          heap[position] = heap[child];
+          position = child;
+          child = position * 2 + 1;
+        }
+        heap[position] = item;
+      }
+
+      function siftDownTracked(heap, startPosition) {
+        let position = startPosition;
+        const item = heap[position];
+        const length = heap.length;
+        const path = [position];
+        let child = position * 2 + 1;
+        while (child < length) {
+          const right = child + 1;
+          if (right < length && heap[right].key < heap[child].key) {
+            child = right;
+          }
+          if (item.key <= heap[child].key) break;
+          heap[position] = heap[child];
+          position = child;
+          path.push(position);
+          child = position * 2 + 1;
+        }
+        heap[position] = item;
+        return path;
+      }
+
+      function buildHeapData() {
+        const items = makeCandidateData();
+        const snapshots = new Array(TOTAL_CANDIDATES + 1);
+        const replacements = [];
+        let heap = [];
+        let replaced = 0;
+        let comparisons = 0;
+
+        snapshots[0] = {
+          heap: [], replaced: 0, comparisons: 0, action: "empty",
+          candidate: null, removed: null, rootBefore: null, rootAfter: null, sift: []
+        };
+
+        for (let n = 1; n <= TOTAL_CANDIDATES; n += 1) {
+          const candidate = items[n - 1];
+          let action = "collect";
+          let removed = null;
+          let rootBefore = heap.length === HEAP_CAPACITY ? heap[0] : null;
+          let sift = [];
+
+          if (n < HEAP_CAPACITY) {
+            heap.push(candidate);
+          } else if (n === HEAP_CAPACITY) {
+            heap.push(candidate);
+            for (let position = Math.floor(heap.length / 2) - 1; position >= 0; position -= 1) {
+              siftDown(heap, position);
+            }
+            action = "build";
+            rootBefore = heap[0];
+          } else {
+            comparisons += 1;
+            if (candidate.key > heap[0].key) {
+              removed = heap[0];
+              heap[0] = candidate;
+              sift = siftDownTracked(heap, 0);
+              replaced += 1;
+              replacements.push(n);
+              action = "replace";
+            } else {
+              action = "skip";
+            }
+          }
+
+          snapshots[n] = {
+            heap: heap.slice(),
+            replaced,
+            comparisons,
+            action,
+            candidate,
+            removed,
+            rootBefore,
+            rootAfter: heap.length === HEAP_CAPACITY ? heap[0] : null,
+            sift
+          };
+        }
+
+        return {
+          items,
+          snapshots,
+          replacements,
+          firstReplacement: replacements[0],
+          finalSorted: heap.slice().sort((a, b) => b.key - a.key)
+        };
+      }
+
+      const HEAP_DATA = buildHeapData();
+      const heapState = { index: TOTAL_CANDIDATES, timer: null };
+
+      const HEAP_POSITIONS = [
+        [370, 44],
+        [205, 132], [535, 132],
+        [110, 226], [315, 226], [455, 226], [630, 226],
+        [68, 322], [188, 322], [315, 322]
+      ];
+
+      function renderHeapTree(snapshot, animate) {
+        const svg = $("heapSvg");
+        const heap = snapshot.heap;
+        const siftSet = new Set(snapshot.sift);
+        const newPosition = snapshot.action === "replace" && snapshot.sift.length
+          ? snapshot.sift[snapshot.sift.length - 1]
+          : -1;
+        const parts = [];
+        parts.push('<title id="heapSvgTitle">当前十名候选的小根堆</title>');
+        parts.push('<desc id="heapSvgDesc">堆顶是当前最弱候选，新候选替换后沿空穴路径下沉。</desc>');
+
+        for (let i = 1; i < heap.length; i += 1) {
+          const parent = Math.floor((i - 1) / 2);
+          const [x1, y1] = HEAP_POSITIONS[parent];
+          const [x2, y2] = HEAP_POSITIONS[i];
+          const onSift = siftSet.has(parent) && siftSet.has(i);
+          parts.push(`<line class="heap-edge${onSift ? " is-sift" : ""}" x1="${x1}" y1="${y1 + 31}" x2="${x2}" y2="${y2 - 31}"></line>`);
+        }
+
+        if (!heap.length) {
+          parts.push('<text class="heap-empty-text" x="370" y="188">尚未读入考生</text>');
+        }
+
+        heap.forEach((item, index) => {
+          const [x, y] = HEAP_POSITIONS[index];
+          const isRoot = heap.length === HEAP_CAPACITY && index === 0;
+          const isSift = siftSet.has(index);
+          const isNew = animate && index === newPosition;
+          const classes = ["heap-node", isRoot ? "heap-root" : "", isSift ? "is-sift" : "", isNew ? "is-new" : ""].filter(Boolean).join(" ");
+          parts.push(
+            `<g class="${classes}">`,
+            `<rect x="${x - 56}" y="${y - 31}" width="112" height="62" rx="17"></rect>`,
+            `<text class="heap-pos" x="${x - 45}" y="${y - 14}">${isRoot ? "堆顶" : index + 1}</text>`,
+            `<text class="heap-ticket" x="${x}" y="${y + 1}">#${pad5(item.ticket)}</text>`,
+            `<text class="heap-score" x="${x}" y="${y + 19}">${fmtScore(item.cents)}</text>`,
+            `</g>`
+          );
+        });
+
+        svg.innerHTML = parts.join("");
+        svg.setAttribute("aria-label", heap.length
+          ? `当前堆含 ${heap.length} 个候选，堆顶考号 ${pad5(heap[0].ticket)}，成绩 ${fmtScore(heap[0].cents)} 分`
+          : "当前堆为空");
+      }
+
+      function actionCopy(snapshot, n) {
+        const candidate = snapshot.candidate;
+        if (snapshot.action === "empty") {
+          return {
+            badge: "等待输入",
+            stage: "尚未开始",
+            title: "还没有读入考生",
+            text: "点击“下一位”从考号 00001 开始，或拖动时间轴到任意已读人数。前 10 人只占满候选区，第 10 人才执行线性建堆。",
+            sift: ""
+          };
+        }
+        if (snapshot.action === "collect") {
+          return {
+            badge: "收满候选",
+            stage: "候选收集中",
+            title: `第 ${fmtInt.format(n)} 人：先放入候选区`,
+            text: `考号 ${pad5(candidate.ticket)}，成绩 ${fmtScore(candidate.cents)} 分，排名键 ${fmtInt.format(candidate.key)}。当前候选 ${n}/10，尚未建堆。`,
+            sift: ""
+          };
+        }
+        if (snapshot.action === "build") {
+          return {
+            badge: "线性建堆",
+            stage: "已建堆",
+            title: "第 10 人：build() 自底向上建堆",
+            text: `前 10 人收满后，从最后一个非叶节点向前下沉。堆顶变为 ${pad5(snapshot.rootAfter.ticket)}（${fmtScore(snapshot.rootAfter.cents)} 分），它是当前最弱、也是当前的录取门槛。`,
+            sift: "建堆后：每个父节点 ≤ 子节点"
+          };
+        }
+        if (snapshot.action === "replace") {
+          const suffix = n === TOTAL_CANDIDATES ? " 全部 10,000 人读取完成。" : "";
+          return {
+            badge: "替换并下沉",
+            stage: n === TOTAL_CANDIDATES ? "读取完成" : "流式筛选",
+            title: `第 ${fmtInt.format(n)} 人：替换堆顶并下沉`,
+            text: `考号 ${pad5(candidate.ticket)}（${fmtScore(candidate.cents)} 分）的排名键高于原堆顶 ${pad5(snapshot.removed.ticket)}（${fmtScore(snapshot.removed.cents)} 分）。覆盖堆顶后空穴下沉，新堆顶为 ${pad5(snapshot.rootAfter.ticket)}（${fmtScore(snapshot.rootAfter.cents)} 分）。${suffix}`,
+            sift: `空穴路径：${snapshot.sift.map((pos) => pos + 1).join(" → ")}`
+          };
+        }
+        const suffix = n === TOTAL_CANDIDATES ? " 全部 10,000 人读取完成，可查看右侧最终名单。" : " 候选堆保持不变。";
+        return {
+          badge: "直接跳过",
+          stage: n === TOTAL_CANDIDATES ? "读取完成" : "流式筛选",
+          title: `第 ${fmtInt.format(n)} 人：未超过门槛，直接跳过`,
+          text: `考号 ${pad5(candidate.ticket)}（${fmtScore(candidate.cents)} 分）的排名键 ${fmtInt.format(candidate.key)} 不大于堆顶 ${pad5(snapshot.rootBefore.ticket)} 的 ${fmtInt.format(snapshot.rootBefore.key)}。不进入候选区，无需下沉。${suffix}`,
+          sift: ""
+        };
+      }
+
+      function renderHeapCompare(snapshot, n) {
+        const container = $("heapCompare");
+        const candidate = snapshot.candidate;
+        if (snapshot.action === "empty") {
+          container.innerHTML = '<div class="compare-placeholder">输入与当前门槛将在这里逐项比较。</div>';
+          return;
+        }
+        if (snapshot.action === "collect") {
+          container.innerHTML = `
+            <div class="compare-grid">
+              <div class="compare-card">
+                <span class="compare-label">刚读入 #${pad5(candidate.ticket)}</span>
+                <strong>${fmtScore(candidate.cents)} 分</strong>
+                <span class="compare-key">key ${fmtInt.format(candidate.key)}</span>
+              </div>
+              <div class="compare-op">+</div>
+              <div class="compare-card root-card">
+                <span class="compare-label">候选名额</span>
+                <strong>${n} / 10</strong>
+                <span class="compare-key">第 10 人才建堆</span>
+              </div>
+            </div>`;
+          return;
+        }
+        if (snapshot.action === "build") {
+          container.innerHTML = `
+            <div class="compare-grid">
+              <div class="compare-card">
+                <span class="compare-label">前 10 人</span>
+                <strong>build()</strong>
+                <span class="compare-key">自底向上，O(K)</span>
+              </div>
+              <div class="compare-op">→</div>
+              <div class="compare-card root-card">
+                <span class="compare-label">建堆后堆顶</span>
+                <strong>#${pad5(snapshot.rootAfter.ticket)}</strong>
+                <span class="compare-key">key ${fmtInt.format(snapshot.rootAfter.key)}</span>
+              </div>
+            </div>`;
+          return;
+        }
+        const relation = snapshot.action === "replace" ? "&gt;" : "≤";
+        container.innerHTML = `
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-label">当前输入 #${pad5(candidate.ticket)}</span>
+              <strong>${fmtInt.format(candidate.key)}</strong>
+              <span class="compare-key">${fmtScore(candidate.cents)} 分</span>
+            </div>
+            <div class="compare-op${snapshot.action === "replace" ? " is-warm" : ""}">${relation}</div>
+            <div class="compare-card root-card">
+              <span class="compare-label">原堆顶 #${pad5(snapshot.rootBefore.ticket)}</span>
+              <strong>${fmtInt.format(snapshot.rootBefore.key)}</strong>
+              <span class="compare-key">${fmtScore(snapshot.rootBefore.cents)} 分</span>
+            </div>
+          </div>`;
+      }
+
+      function renderHeapRanking(snapshot, n) {
+        const sorted = snapshot.heap.slice().sort((a, b) => b.key - a.key);
+        const enteredTicket = snapshot.action === "replace" ? snapshot.candidate.ticket : null;
+        const rows = [];
+        for (let rank = 1; rank <= HEAP_CAPACITY; rank += 1) {
+          const item = sorted[rank - 1];
+          if (!item) {
+            rows.push(`<tr class="empty-row"><td>${rank}</td><td>—</td><td>—</td><td><span class="row-status placeholder">待选</span></td></tr>`);
+            continue;
+          }
+          const isRootRow = sorted.length === HEAP_CAPACITY && rank === HEAP_CAPACITY;
+          const isEntered = enteredTicket === item.ticket;
+          const classes = [isRootRow ? "root-row" : "", isEntered ? "just-entered" : ""].filter(Boolean).join(" ");
+          let status = "";
+          if (isRootRow) status = '<span class="row-status root">堆顶</span>';
+          else if (isEntered) status = '<span class="row-status new">新入选</span>';
+          rows.push(`
+            <tr class="${classes}">
+              <td class="rank-pos">${rank}</td>
+              <td>${pad5(item.ticket)}</td>
+              <td>${fmtScore(item.cents)}</td>
+              <td>${status}</td>
+            </tr>`);
+        }
+        $("topRows").innerHTML = rows.join("");
+
+        let tieMessage = "同分时考号越小优先级越高；堆顶固定对应整理后的第 10 名。";
+        for (let i = 1; i < sorted.length; i += 1) {
+          if (sorted[i - 1].cents === sorted[i].cents) {
+            const firstTicket = Math.min(sorted[i - 1].ticket, sorted[i].ticket);
+            const secondTicket = Math.max(sorted[i - 1].ticket, sorted[i].ticket);
+            tieMessage = `同分示例：${pad5(firstTicket)} 与 ${pad5(secondTicket)} 同为 ${fmtScore(sorted[i].cents)} 分，小考号 ${pad5(firstTicket)} 排在前面。`;
+            break;
+          }
+        }
+        $("tieNote").textContent = n === 0
+          ? "同分时考号越小优先级越高；候选未满 10 人时尚未建堆。"
+          : tieMessage;
+      }
+
+      function renderHeapTimelineMarkers(currentIndex) {
+        const container = $("heapTicks");
+        const ticks = [
+          `<span class="timeline-tick is-build" style="left:0.1%" title="第 10 人建堆"></span>`,
+          ...HEAP_DATA.replacements.map((index) => {
+            const isCurrent = index === currentIndex;
+            return `<span class="timeline-tick${isCurrent ? " is-current" : ""}" style="left:${(index / TOTAL_CANDIDATES * 100).toFixed(3)}%" title="第 ${index} 人替换"></span>`;
+          })
+        ];
+        container.innerHTML = ticks.join("");
+      }
+
+      function renderHeapSnapshot(options = {}) {
+        const n = heapState.index;
+        const snapshot = HEAP_DATA.snapshots[n];
+        const animate = Boolean(options.animate);
+        const candidate = snapshot.candidate;
+        const copy = actionCopy(snapshot, n);
+
+        $("heapProcessed").textContent = fmtInt.format(n);
+        $("heapRootValue").textContent = snapshot.rootAfter
+          ? `#${pad5(snapshot.rootAfter.ticket)} · ${fmtScore(snapshot.rootAfter.cents)}`
+          : "未满 10 人";
+        $("heapReplaced").textContent = fmtInt.format(snapshot.replaced);
+        $("heapCompared").textContent = fmtInt.format(snapshot.comparisons);
+        $("heapStreamTicket").textContent = candidate ? `#${pad5(candidate.ticket)}` : "—";
+        $("heapStreamScore").textContent = candidate ? fmtScore(candidate.cents) : "—";
+        $("heapStreamKey").textContent = candidate ? fmtInt.format(candidate.key) : "—";
+        $("heapSlider").value = String(n);
+        $("heapSlider").setAttribute("aria-valuetext", `已读 ${fmtInt.format(n)} 人，堆顶替换 ${snapshot.replaced} 次`);
+
+        $("heapStageBadge").textContent = copy.stage;
+        $("heapStageBadge").className = `badge${snapshot.action === "replace" ? " orange" : ""}`;
+
+        const actionBox = $("heapActionBox");
+        actionBox.className = `action-box is-${snapshot.action}`;
+        $("heapActionBadge").textContent = copy.badge;
+        $("heapActionBadge").className = `badge${snapshot.action === "replace" ? " orange" : snapshot.action === "build" ? " amber" : ""}`;
+        $("heapActionTitle").textContent = copy.title;
+        $("heapActionText").textContent = copy.text;
+        const siftNode = $("heapSift");
+        if (copy.sift) {
+          siftNode.hidden = false;
+          siftNode.textContent = copy.sift;
+        } else {
+          siftNode.hidden = true;
+          siftNode.textContent = "";
+        }
+
+        $("heapPrev").disabled = n <= 0;
+        $("heapNext").disabled = n >= TOTAL_CANDIDATES;
+        const nextTarget = findNextHeapTarget(n);
+        $("heapNextReplace").disabled = nextTarget === null;
+        $("heapReset").disabled = n === 0 && !heapState.timer;
+        updateHeapPlayButton();
+
+        renderHeapTree(snapshot, animate);
+        renderHeapTimelineMarkers(n);
+        renderHeapCompare(snapshot, n);
+        renderHeapRanking(snapshot, n);
+      }
+
+      function findNextHeapTarget(currentIndex) {
+        const targets = [HEAP_CAPACITY, ...HEAP_DATA.replacements];
+        return targets.find((target) => target > currentIndex) ?? null;
+      }
+
+      function stopHeapPlayback() {
+        if (heapState.timer !== null) {
+          window.clearInterval(heapState.timer);
+          heapState.timer = null;
+        }
+        updateHeapPlayButton();
+      }
+
+      function updateHeapPlayButton() {
+        const button = $("heapPlay");
+        const playing = heapState.timer !== null;
+        button.textContent = playing ? "暂停播放" : (heapState.index >= TOTAL_CANDIDATES ? "重播过程" : "播放替换");
+        button.setAttribute("aria-pressed", String(playing));
+      }
+
+      function setHeapIndex(index, options = {}) {
+        const next = Math.max(0, Math.min(TOTAL_CANDIDATES, index));
+        if (options.userAction) stopHeapPlayback();
+        heapState.index = next;
+        renderHeapSnapshot({ animate: Boolean(options.animate) });
+      }
+
+      function startHeapPlayback() {
+        if (heapState.timer !== null) {
+          stopHeapPlayback();
+          return;
+        }
+        if (heapState.index >= TOTAL_CANDIDATES) {
+          heapState.index = 0;
+          renderHeapSnapshot();
+        }
+        const targets = [HEAP_CAPACITY, ...HEAP_DATA.replacements];
+        const next = targets.find((target) => target > heapState.index);
+        if (next === undefined) return;
+
+        const step = () => {
+          const target = targets.find((candidate) => candidate > heapState.index);
+          if (target === undefined) {
+            stopHeapPlayback();
+            return;
+          }
+          heapState.index = target;
+          renderHeapSnapshot({ animate: true });
+        };
+
+        step();
+        heapState.timer = window.setInterval(step, 720);
+        updateHeapPlayButton();
+      }
+
+      $("heapSlider").addEventListener("input", (event) => {
+        stopHeapPlayback();
+        setHeapIndex(Number(event.target.value));
+      });
+      $("heapPrev").addEventListener("click", () => setHeapIndex(heapState.index - 1, { userAction: true }));
+      $("heapNext").addEventListener("click", () => setHeapIndex(heapState.index + 1, { userAction: true, animate: true }));
+      $("heapNextReplace").addEventListener("click", () => {
+        const target = findNextHeapTarget(heapState.index);
+        if (target !== null) setHeapIndex(target, { userAction: true, animate: true });
+      });
+      $("heapReset").addEventListener("click", () => setHeapIndex(0, { userAction: true }));
+      $("heapPlay").addEventListener("click", startHeapPlayback);
+      $$("[data-heap-jump]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const raw = button.dataset.heapJump;
+          const target = raw === "first" ? HEAP_DATA.firstReplacement : Number(raw);
+          setHeapIndex(target, { userAction: true, animate: target !== 0 });
+        });
+      });
+
+      // ====================================================================
+      // A2 扩展题：十亿取千完整结果回放
+      // ====================================================================
+      const billionValues = JSON.parse($("billion-data").textContent);
+      const billionFrequency = new Map();
+      billionValues.forEach((value, index) => {
+        if (!billionFrequency.has(value)) billionFrequency.set(value, []);
+        billionFrequency.get(value).push(index + 1);
+      });
+      const billionState = {
+        page: 1,
+        pageSize: 20,
+        selectedRank: 1
+      };
+
+      function billionTotalPages() {
+        return Math.ceil(billionValues.length / billionState.pageSize);
+      }
+
+      function clampBillionRank(rank) {
+        return Math.max(1, Math.min(billionValues.length, Number(rank) || 1));
+      }
+
+      function renderBillionPages() {
+        const totalPages = billionTotalPages();
+        const current = billionState.page;
+        const pages = [];
+        if (totalPages <= 7) {
+          for (let page = 1; page <= totalPages; page += 1) pages.push(page);
+        } else {
+          pages.push(1);
+          const start = Math.max(2, current - 1);
+          const end = Math.min(totalPages - 1, current + 1);
+          if (start > 2) pages.push("gap-left");
+          for (let page = start; page <= end; page += 1) pages.push(page);
+          if (end < totalPages - 1) pages.push("gap-right");
+          pages.push(totalPages);
+        }
+        $("billionPageButtons").innerHTML = pages.map((page) => {
+          if (typeof page === "string") return '<span class="page-gap" aria-hidden="true">…</span>';
+          const active = page === current;
+          return `<button class="page-btn${active ? " active" : ""}" type="button" data-page="${page}" aria-label="第 ${page} 页"${active ? ' aria-current="page"' : ""}>${page}</button>`;
+        }).join("");
+      }
+
+      function renderBillion() {
+        if (!Array.isArray(billionValues) || billionValues.length === 0) {
+          $("billionGrid").innerHTML = '<div class="callout red">未能读取结果数据。</div>';
+          return;
+        }
+        const total = billionValues.length;
+        const totalPages = billionTotalPages();
+        billionState.page = Math.max(1, Math.min(totalPages, billionState.page));
+        billionState.selectedRank = clampBillionRank(billionState.selectedRank);
+        const start = (billionState.page - 1) * billionState.pageSize;
+        const end = Math.min(total, start + billionState.pageSize);
+        const selectedRank = billionState.selectedRank;
+        const selectedValue = billionValues[selectedRank - 1];
+        const occurrences = billionFrequency.get(selectedValue) || [selectedRank];
+
+        $("billionRange").textContent = `第 ${fmtInt.format(start + 1)}–${fmtInt.format(end)} 项 / 共 ${fmtInt.format(total)} 项`;
+        $("billionPageLabel").textContent = `第 ${billionState.page} / ${totalPages} 页 · 每页 ${billionState.pageSize} 项`;
+        $("billionPrev").disabled = billionState.page <= 1;
+        $("billionNext").disabled = billionState.page >= totalPages;
+        $("billionCount").textContent = fmtInt.format(total);
+        $("billionPageSize").value = String(billionState.pageSize);
+        $("billionJumpInput").value = String(selectedRank);
+        $("billionJumpInput").max = String(total);
+
+        const items = [];
+        for (let rank = start + 1; rank <= end; rank += 1) {
+          const value = billionValues[rank - 1];
+          const frequency = (billionFrequency.get(value) || []).length;
+          items.push(`
+            <button class="billion-item" type="button" data-rank="${rank}" aria-pressed="${rank === selectedRank}" aria-label="第 ${rank} 项，数值 ${value}，在前 ${total} 项中出现 ${frequency} 次">
+              <span class="bi-top">
+                <span class="bi-rank">#${String(rank).padStart(4, "0")}</span>
+                ${frequency > 1 ? `<span class="bi-repeat">重复 ×${frequency}</span>` : ""}
+              </span>
+              <span class="bi-value">${value}</span>
+            </button>`);
+        }
+        $("billionGrid").innerHTML = items.join("");
+
+        let rankList = "";
+        if (occurrences.length > 1) {
+          const shown = occurrences.length <= 8
+            ? occurrences
+            : occurrences.slice(0, 7);
+          rankList = `，位于${shown.map((rank) => `第 ${rank} 项`).join("、")}${occurrences.length > 8 ? ` 等 ${occurrences.length} 项` : ""}`;
+        }
+        const rankTag = selectedRank === 1
+          ? " · 最大值"
+          : selectedRank === total ? " · 第 1,000 大" : "";
+        $("billionDetail").innerHTML = `
+          <span class="detail-rank">第 ${fmtInt.format(selectedRank)} 项${rankTag}</span>
+          <strong class="detail-value">${selectedValue}</strong>
+          <span class="detail-copy">该数值在前 ${fmtInt.format(total)} 项中出现 <b>${occurrences.length}</b> 次${rankList}。${occurrences.length > 1 ? "重复值按重数保留，各自占据一个名次。" : "此值只出现一次。"}</span>`;
+
+        renderBillionPages();
+      }
+
+      function goToBillionPage(page, options = {}) {
+        const totalPages = billionTotalPages();
+        billionState.page = Math.max(1, Math.min(totalPages, page));
+        if (options.selectRank !== undefined) {
+          billionState.selectedRank = clampBillionRank(options.selectRank);
+        } else {
+          const start = (billionState.page - 1) * billionState.pageSize + 1;
+          const end = Math.min(billionValues.length, billionState.page * billionState.pageSize);
+          if (billionState.selectedRank < start || billionState.selectedRank > end) {
+            billionState.selectedRank = start;
+          }
+        }
+        renderBillion();
+      }
+
+      function jumpToBillionRank(rawRank) {
+        const rank = clampBillionRank(rawRank);
+        const page = Math.ceil(rank / billionState.pageSize);
+        goToBillionPage(page, { selectRank: rank });
+      }
+
+      $("billionGrid").addEventListener("click", (event) => {
+        const item = event.target.closest(".billion-item");
+        if (!item) return;
+        billionState.selectedRank = clampBillionRank(item.dataset.rank);
+        renderBillion();
+      });
+      $("billionPageButtons").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-page]");
+        if (button) goToBillionPage(Number(button.dataset.page));
+      });
+      $("billionPrev").addEventListener("click", () => goToBillionPage(billionState.page - 1));
+      $("billionNext").addEventListener("click", () => goToBillionPage(billionState.page + 1));
+      $("billionFirstBtn").addEventListener("click", () => jumpToBillionRank(1));
+      $("billionLastBtn").addEventListener("click", () => jumpToBillionRank(billionValues.length));
+      $("billionJumpBtn").addEventListener("click", () => jumpToBillionRank($("billionJumpInput").value));
+      $("billionJumpInput").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          jumpToBillionRank($("billionJumpInput").value);
+        }
+      });
+      $("billionPageSize").addEventListener("change", (event) => {
+        billionState.pageSize = Number(event.target.value);
+        goToBillionPage(1, { selectRank: 1 });
+      });
+
+      const billionSorted = billionValues.every((value, index) => index === 0 || billionValues[index - 1] >= value);
+      $("billionMax").textContent = String(billionValues[0] ?? "—");
+      $("billionLast").textContent = String(billionValues[billionValues.length - 1] ?? "—");
+      $("billionSortCheck").textContent = billionSorted ? "通过" : "异常";
+      $("billionSortCheck").style.color = billionSorted ? "var(--green)" : "var(--red)";
+      renderBillion();
+
+      // ====================================================================
+      // B2：校园图、DFS 完整枚举与位掩码互补配对
+      // ====================================================================
+      const NODE_NAMES = [
+        "北门", "南门", "西门", "东门", "体育场", "计算机学科楼", "三食堂",
+        "二食堂", "一食堂", "图书馆", "宿舍楼", "教学楼", "办公楼"
+      ];
+      const EDGES = [
+        [0, 4], [0, 5], [4, 5], [4, 6], [5, 2], [5, 6], [5, 9], [6, 3],
+        [6, 7], [3, 7], [2, 9], [2, 11], [9, 7], [9, 10], [9, 11], [7, 10],
+        [10, 11], [10, 8], [11, 12], [11, 1], [11, 8], [12, 1], [8, 1]
+      ];
+      const NODE_POSITIONS = [
+        [300, 42], [328, 568], [78, 292], [602, 188], [530, 82], [158, 144],
+        [428, 184], [478, 296], [530, 506], [296, 292], [506, 400], [200, 400], [108, 506]
+      ];
+      const NODE_COUNT = 13;
+      const ALL = (1 << NODE_COUNT) - 1;
+      const DOORS_MASK = (1 << 4) - 1;
+      const SPOTS = ALL ^ DOORS_MASK;
+      const edgeKeyFor = (a, b) => {
+        const low = Math.min(a, b);
+        const high = Math.max(a, b);
+        return `${low}-${high}`;
+      };
+      const EDGE_INDEX_BY_KEY = new Map(EDGES.map(([a, b], index) => [edgeKeyFor(a, b), index]));
+      const EXAMPLE_SINGLE = [0, 4, 5, 6, 7, 9, 10, 8, 11, 12, 1];
+      const EXAMPLE_PAIR = [[0, 4, 6, 5, 9, 2], [1, 12, 11, 8, 10, 7, 3]];
+      const EXAMPLE_SINGLE_KEY = EXAMPLE_SINGLE.join("-");
+      const EXAMPLE_PAIR_KEY = EXAMPLE_PAIR.map((path) => path.join("-")).join("|");
+
+      function popcount(value) {
+        let bits = value;
+        let count = 0;
+        while (bits) {
+          bits &= bits - 1;
+          count += 1;
+        }
+        return count;
+      }
+
+      function pathText(nodes) {
+        return nodes.map((node) => NODE_NAMES[node]).join(" → ");
+      }
+
+      function computeCampus(closedEdgeIndex) {
+        const adjacency = Array.from({ length: NODE_COUNT }, () => []);
+        EDGES.forEach(([a, b], index) => {
+          if (index === closedEdgeIndex) return;
+          adjacency[a].push(b);
+          adjacency[b].push(a);
+        });
+
+        const result = {
+          singles: [],
+          northPaths: [],
+          otherPaths: [],
+          pairs: [],
+          calls: 0,
+          comparisons: 0,
+          closedEdgeIndex
+        };
+        const path = [];
+
+        function dfs(start, current, mask) {
+          result.calls += 1;
+          if (current < 4 && current > start) {
+            if ((mask & SPOTS) === SPOTS) {
+              const nodes = path.slice();
+              result.singles.push({ nodes, mask, key: nodes.join("-") });
+            }
+            const doorBits = mask & DOORS_MASK;
+            if (popcount(doorBits) === 2) {
+              const nodes = path.slice();
+              const record = { nodes, mask, key: nodes.join("-") };
+              if (doorBits & 1) result.northPaths.push(record);
+              else result.otherPaths.push(record);
+            }
+          }
+
+          if (((DOORS_MASK & ~mask) >> (start + 1)) === 0) return;
+
+          for (const next of adjacency[current]) {
+            const bit = 1 << next;
+            if (mask & bit) continue;
+            path.push(next);
+            dfs(start, next, mask | bit);
+            path.pop();
+          }
+        }
+
+        for (const start of [0, 1, 2]) {
+          path.length = 0;
+          path.push(start);
+          dfs(start, start, 1 << start);
+        }
+
+        for (const a of result.northPaths) {
+          const missing = ALL ^ a.mask;
+          for (const b of result.otherPaths) {
+            result.comparisons += 1;
+            if (b.mask === missing) {
+              result.pairs.push({
+                a,
+                b,
+                key: `${a.key}|${b.key}`,
+                missing
+              });
+            }
+          }
+        }
+
+        return result;
+      }
+
+      const BASE_CAMPUS = computeCampus(-1);
+      const campusState = {
+        closedEdgeIndex: -1,
+        result: computeCampus(-1),
+        singleSelectedKey: null,
+        pairSelectedKey: null
+      };
+
+      function ensureCampusSelections() {
+        const result = campusState.result;
+        const singles = result.singles;
+        const pairs = result.pairs;
+
+        if (!singles.some((route) => route.key === campusState.singleSelectedKey)) {
+          campusState.singleSelectedKey = singles.length ? singles[0].key : null;
+        }
+        if (!pairs.some((pair) => pair.key === campusState.pairSelectedKey)) {
+          campusState.pairSelectedKey = pairs.length ? pairs[0].key : null;
+        }
+      }
+
+      function updateRoadSelects() {
+        $$(".road-select-input").forEach((select) => {
+          select.value = String(campusState.closedEdgeIndex);
+        });
+      }
+
+      function renderRoadStatus() {
+        const closed = campusState.closedEdgeIndex >= 0;
+        const edge = closed ? EDGES[campusState.closedEdgeIndex] : null;
+        const label = closed
+          ? `已封：${NODE_NAMES[edge[0]]} — ${NODE_NAMES[edge[1]]}`
+          : "原图 · 全部通行";
+        ["singleRoadStatus", "pairRoadStatus"].forEach((id) => {
+          $(id).textContent = label;
+        });
+        ["singleRoadStatusWrap", "pairRoadStatusWrap"].forEach((id) => {
+          $(id).classList.toggle("is-closed", closed);
+        });
+        $$("[data-road-reset]").forEach((button) => {
+          button.disabled = !closed;
+        });
+      }
+
+      function renderCampusDiagnostics() {
+        const result = campusState.result;
+        const singleCount = result.singles.length;
+        const pairCount = result.pairs.length;
+        const singleDirected = singleCount * 2;
+        const pairDirected = pairCount * 4;
+        const closed = campusState.closedEdgeIndex >= 0;
+
+        bindText("singleNorm", String(singleCount));
+        bindText("singleDirected", String(singleDirected));
+        bindText("pairNorm", String(pairCount));
+        bindText("pairDirected", String(pairDirected));
+        bindText("candNorth", fmtInt.format(result.northPaths.length));
+        bindText("candOther", fmtInt.format(result.otherPaths.length));
+        bindText("pairComparisons", fmtInt.format(result.comparisons));
+        bindText("dfsCalls", fmtInt.format(result.calls));
+
+        $("singleRecomputeBadge").textContent = closed ? "封路重算" : "原图";
+        $("pairRecomputeBadge").textContent = closed ? "封路重算" : "原图";
+
+        let singleNote = "";
+        let pairNote = "";
+        if (!closed) {
+          singleNote = `当前为原图，已重新执行完整 DFS：得到 ${singleCount} 条规范单次路线，对应 ${fmtInt.format(singleDirected)} 种有向走法。`;
+          pairNote = `当前为原图，已完成 ${fmtInt.format(result.comparisons)} 次互补比较：得到 ${pairCount} 组规范方案，对应 ${fmtInt.format(pairDirected)} 种有向走法。`;
+        } else {
+          const edge = EDGES[campusState.closedEdgeIndex];
+          const roadName = `${NODE_NAMES[edge[0]]}—${NODE_NAMES[edge[1]]}`;
+          const singleDelta = BASE_CAMPUS.singles.length - singleCount;
+          const pairDelta = BASE_CAMPUS.pairs.length - pairCount;
+          singleNote = `已移除路段“${roadName}”并重新 DFS：单次 ${BASE_CAMPUS.singles.length} → ${singleCount}${singleDelta > 0 ? `（减少 ${singleDelta} 条）` : "（数量不变）"}。`;
+          pairNote = `已移除路段“${roadName}”并重新配对：两次 ${BASE_CAMPUS.pairs.length} → ${pairCount}${pairDelta > 0 ? `（减少 ${pairDelta} 组）` : "（数量不变）"}。`;
+          if (singleDelta === 0 && pairDelta === 0) {
+            singleNote += " 该路段不在任何规范解中，但仍按新图完成了枚举。";
+            pairNote += " 该路段不在任何规范解中，但仍按新图完成了枚举。";
+          }
+        }
+
+        $("singleRecomputeNote").textContent = singleNote;
+        $("pairRecomputeNote").textContent = pairNote;
+        $("singleNoSolution").hidden = singleCount !== 0;
+        $("pairNoSolution").hidden = pairCount !== 0;
+      }
+
+      function fillRoadSelects() {
+        const options = [
+          '<option value="-1">全部通行（原图）</option>',
+          ...EDGES.map(([a, b], index) => `<option value="${index}">封闭：${NODE_NAMES[a]} — ${NODE_NAMES[b]}</option>`)
+        ].join("");
+        $$(".road-select-input").forEach((select) => {
+          select.innerHTML = options;
+        });
+      }
+
+      function renderCampusMap(svg, routes, closedEdgeIndex, mode) {
+        const closedKey = closedEdgeIndex >= 0
+          ? edgeKeyFor(EDGES[closedEdgeIndex][0], EDGES[closedEdgeIndex][1])
+          : null;
+        const membership = new Map();
+        routes.forEach((route, routeIndex) => {
+          route.nodes.forEach((node, orderIndex) => {
+            membership.set(node, {
+              tone: routeIndex === 0 ? "a" : "b",
+              order: orderIndex + 1
+            });
+          });
+        });
+
+        const nameWidth = (name) => Math.max(64, name.length * 17 + 30);
+        const parts = [];
+
+        parts.push('<g class="road-layer">');
+        EDGES.forEach(([a, b], index) => {
+          const [x1, y1] = NODE_POSITIONS[a];
+          const [x2, y2] = NODE_POSITIONS[b];
+          const closed = edgeKeyFor(a, b) === closedKey;
+          const label = closed
+            ? `恢复道路：${NODE_NAMES[a]}—${NODE_NAMES[b]}`
+            : `封闭道路：${NODE_NAMES[a]}—${NODE_NAMES[b]}`;
+          parts.push(
+            `<g class="road-edge${closed ? " is-closed" : ""}" data-edge="${index}" tabindex="0" role="button" aria-pressed="${closed}" aria-label="${label}">`,
+            `<title>${label}</title>`,
+            `<line class="road-hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"></line>`,
+            `<line class="road-line" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"></line>`,
+            `</g>`
+          );
+        });
+        parts.push("</g>");
+
+        routes.forEach((route, routeIndex) => {
+          const tone = routeIndex === 0 ? "a" : "b";
+          route.nodes.slice(1).forEach((to, index) => {
+            const from = route.nodes[index];
+            const [x1, y1] = NODE_POSITIONS[from];
+            const [x2, y2] = NODE_POSITIONS[to];
+            parts.push(
+              `<line class="route-halo" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"></line>`,
+              `<line class="route-line tone-${tone}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"></line>`
+            );
+          });
+        });
+
+        parts.push('<g class="node-layer">');
+        NODE_NAMES.forEach((name, node) => {
+          const [x, y] = NODE_POSITIONS[node];
+          const info = membership.get(node);
+          const isDoor = node < 4;
+          const width = nameWidth(name);
+          const height = 36;
+          const radius = isDoor ? 9 : 18;
+          const classes = [
+            "map-node",
+            isDoor ? "door" : "spot",
+            info ? `tone-${info.tone}` : ""
+          ].filter(Boolean).join(" ");
+          parts.push(
+            `<g class="${classes}">`,
+            `<rect class="node-shape" x="${x - width / 2}" y="${y - height / 2}" width="${width}" height="${height}" rx="${radius}"></rect>`,
+            `<text class="node-label" x="${x}" y="${y + 1}">${name}</text>`
+          );
+          if (info) {
+            const badgeX = x + width / 2 - 3;
+            const badgeY = y - 18;
+            parts.push(
+              `<circle class="node-badge" cx="${badgeX}" cy="${badgeY}" r="12"></circle>`,
+              `<text class="node-badge-text" x="${badgeX}" y="${badgeY + 1}">${info.order}</text>`
+            );
+          }
+          parts.push("</g>");
+        });
+        parts.push("</g>");
+
+        svg.innerHTML = parts.join("");
+        if (routes.length) {
+          if (mode === "single") {
+            svg.setAttribute("aria-label", `单次路线图：${pathText(routes[0].nodes)}${closedEdgeIndex >= 0 ? "；当前有一条封闭道路" : ""}`);
+          } else {
+            svg.setAttribute("aria-label", `两次游览路线图：第一趟 ${pathText(routes[0].nodes)}；第二趟 ${pathText(routes[1].nodes)}${closedEdgeIndex >= 0 ? "；当前有一条封闭道路" : ""}`);
+          }
+        } else {
+          svg.setAttribute("aria-label", `当前图没有可行的${mode === "single" ? "单次" : "两次"}路线${closedEdgeIndex >= 0 ? "；当前有一条封闭道路" : ""}`);
+        }
+      }
+
+      function pathItemsHtml(nodes) {
+        const items = [];
+        nodes.forEach((node, index) => {
+          const isEndpoint = index === 0 || index === nodes.length - 1;
+          const classes = [
+            "path-node",
+            node < 4 ? "is-door" : "",
+            node < 4 && !isEndpoint ? "is-intermediate-door" : ""
+          ].filter(Boolean).join(" ");
+          items.push(
+            `<span class="${classes}" role="listitem"><span class="path-order">${index + 1}</span>${NODE_NAMES[node]}</span>`
+          );
+          if (index < nodes.length - 1) {
+            items.push('<span class="path-arrow" aria-hidden="true">→</span>');
+          }
+        });
+        return items.join("");
+      }
+
+      function pathHtml(nodes, tone = "a") {
+        return `<div class="route-path tone-${tone}" role="list" aria-label="${pathText(nodes)}">${pathItemsHtml(nodes)}</div>`;
+      }
+
+      function pathSummary(nodes) {
+        return `${NODE_NAMES[nodes[0]]} → ${NODE_NAMES[nodes[nodes.length - 1]]}`;
+      }
+
+      function fillSingleSelect() {
+        const select = $("singleSelect");
+        const routes = campusState.result.singles;
+        select.innerHTML = routes.map((route, index) => (
+          `<option value="${route.key}">路线 ${pad2(index + 1)}　${pathSummary(route.nodes)}　·　${route.nodes.length - 1} 段</option>`
+        )).join("");
+        select.disabled = routes.length === 0;
+        if (campusState.singleSelectedKey) select.value = campusState.singleSelectedKey;
+      }
+
+      function fillPairSelect() {
+        const select = $("pairSelect");
+        const pairs = campusState.result.pairs;
+        select.innerHTML = pairs.map((pair, index) => (
+          `<option value="${pair.key}">方案 ${pad2(index + 1)}　${pathSummary(pair.a.nodes)}　｜　${pathSummary(pair.b.nodes)}</option>`
+        )).join("");
+        select.disabled = pairs.length === 0;
+        if (campusState.pairSelectedKey) select.value = campusState.pairSelectedKey;
+      }
+
+      function renderSingleSelection() {
+        const routes = campusState.result.singles;
+        const route = routes.find((item) => item.key === campusState.singleSelectedKey) || null;
+        const index = route ? routes.indexOf(route) : -1;
+        const closedEdgeIndex = campusState.closedEdgeIndex;
+
+        $("singlePrev").disabled = index <= 0;
+        $("singleNext").disabled = index < 0 || index >= routes.length - 1;
+        $("singlePosition").textContent = route ? pad2(index + 1) : "—";
+        $("singleMapBadge").textContent = route
+          ? `路线 ${pad2(index + 1)} / ${routes.length}`
+          : "无可行路线";
+
+        $("singleRouteBody").hidden = !route;
+        $("singleEmpty").hidden = Boolean(route);
+        fillSingleSelect();
+
+        if (!route) {
+          renderCampusMap($("singleMap"), [], closedEdgeIndex, "single");
+          $("singleMaskPanel").innerHTML = `
+            <div class="callout red"><strong>当前图无可选路线：</strong>DFS 结果为空，因此没有可展示的顶点掩码。恢复原图后会重新计算并显示。</div>`;
+          return;
+        }
+
+        renderCampusMap($("singleMap"), [route], closedEdgeIndex, "single");
+        const spotsCount = route.nodes.filter((node) => node >= 4).length;
+        $("singleMeta").innerHTML = `
+          <span class="badge">${pathSummary(route.nodes)}</span>
+          <span class="badge subtle">${spotsCount} 个景点</span>
+          <span class="badge subtle">${route.nodes.length - 1} 段路</span>
+          <span class="badge subtle">小编号门在前</span>`;
+        const singlePathNode = $("singlePath");
+        singlePathNode.className = "route-path tone-a";
+        singlePathNode.setAttribute("role", "list");
+        singlePathNode.setAttribute("aria-label", pathText(route.nodes));
+        singlePathNode.innerHTML = pathItemsHtml(route.nodes);
+
+        const intermediateDoors = route.nodes.slice(1, -1).filter((node) => node < 4);
+        if (intermediateDoors.length) {
+          const names = intermediateDoors.map((node) => NODE_NAMES[node]).join("、");
+          $("singleInsight").innerHTML = `<strong>途中校门：${names}。</strong>单次游览允许中途经过其他校门；DFS 到达校门并记录后，仍会继续向未访问邻点搜索。`;
+        } else {
+          $("singleInsight").innerHTML = `<strong>端点校门：${pathSummary(route.nodes)}。</strong>路线覆盖全部 9 个景点且顶点不重复；到达终点门后记录，再回溯尝试其他分支。`;
+        }
+        $("singleExampleNote").hidden = route.key !== EXAMPLE_SINGLE_KEY;
+        renderSingleMask(route);
+      }
+
+      function renderPairSelection() {
+        const pairs = campusState.result.pairs;
+        const pair = pairs.find((item) => item.key === campusState.pairSelectedKey) || null;
+        const index = pair ? pairs.indexOf(pair) : -1;
+        const closedEdgeIndex = campusState.closedEdgeIndex;
+
+        $("pairPrev").disabled = index <= 0;
+        $("pairNext").disabled = index < 0 || index >= pairs.length - 1;
+        $("pairPosition").textContent = pair ? pad2(index + 1) : "—";
+        $("pairMapBadge").textContent = pair
+          ? `方案 ${pad2(index + 1)} / ${pairs.length}`
+          : "无可行方案";
+
+        $("pairRouteBody").hidden = !pair;
+        $("pairEmpty").hidden = Boolean(pair);
+        fillPairSelect();
+
+        if (!pair) {
+          renderCampusMap($("pairMap"), [], closedEdgeIndex, "pair");
+          $("pairMaskPanel").innerHTML = `
+            <div class="callout red"><strong>当前图无可选方案：</strong>配对结果为空，没有可展示的互补掩码。恢复原图后会重新计算并显示。</div>`;
+          return;
+        }
+
+        renderCampusMap($("pairMap"), [pair.a, pair.b], closedEdgeIndex, "pair");
+        const tripHtml = [
+          { path: pair.a, tone: "a", title: "第一趟 · 含北门" },
+          { path: pair.b, tone: "b", title: "第二趟 · 不含北门" }
+        ].map(({ path, tone, title }) => {
+          const spots = path.nodes.filter((node) => node >= 4).length;
+          return `
+            <section class="trip-block tone-${tone}">
+              <div class="trip-head">
+                <span class="trip-title">${title}</span>
+                <span class="trip-meta">${spots} 个景点 · ${path.nodes.length - 1} 段路 · ${pathSummary(path.nodes)}</span>
+              </div>
+              ${pathHtml(path.nodes, tone)}
+            </section>`;
+        }).join("");
+        $("pairTrips").innerHTML = tripHtml;
+        $("pairExampleNote").hidden = pair.key !== EXAMPLE_PAIR_KEY;
+        renderPairMask(pair);
+      }
+
+      function bitGridHtml(mask, toneClass = "", options = {}) {
+        const cells = [];
+        for (let bit = 0; bit < NODE_COUNT; bit += 1) {
+          const one = Boolean(mask & (1 << bit));
+          const target = options.targetBits ? Boolean(options.targetBits[bit]) : null;
+          const matched = target !== null && target === one;
+          const classes = [
+            "bit-cell",
+            `bit-${one ? 1 : 0}`,
+            toneClass,
+            bit < 4 ? "is-door" : "",
+            target !== null ? `target-${target ? 1 : 0}` : "",
+            matched ? "matched" : ""
+          ].filter(Boolean).join(" ");
+          cells.push(
+            `<span class="${classes}" title="位 ${bit}：${NODE_NAMES[bit]}，值 ${one ? 1 : 0}"><span class="bit-index">${bit}</span><strong class="bit-value">${one ? 1 : 0}</strong></span>`
+          );
+        }
+        return `<div class="bit-grid" role="img" aria-label="${options.label || "13 位顶点掩码"}">${cells.join("")}</div>`;
+      }
+
+      function binary13(mask) {
+        return mask.toString(2).padStart(NODE_COUNT, "0");
+      }
+
+      function renderSingleMask(route) {
+        const covered = (route.mask & SPOTS) === SPOTS;
+        const doorBits = route.mask & DOORS_MASK;
+        const intermediateDoors = route.nodes.slice(1, -1).filter((node) => node < 4);
+        $("singleMaskPanel").innerHTML = `
+          <div class="mask-row">
+            <div class="mask-row-head">
+              <strong>当前路线的 13 位掩码</strong>
+              <span>位 0 → 位 12</span>
+            </div>
+            ${bitGridHtml(route.mask, "tone-a", { label: `当前路线掩码 ${route.mask}` })}
+          </div>
+          <div class="mask-equation">
+            ALL = ${ALL}　·　DOORS = ${DOORS_MASK}　·　SPOTS = ALL ^ DOORS = ${SPOTS}
+            <span class="match-pill">${covered ? "覆盖 9 个景点 ✓" : "尚未覆盖"}</span>
+          </div>
+          <p class="mask-caption">当前 <code>mask = ${route.mask}</code>（二进制 ${binary13(route.mask)}，按位 12→0）。校门位（0–3）共 ${popcount(doorBits)} 个：${route.nodes.filter((node) => node < 4).map((node) => NODE_NAMES[node]).join("、")}${intermediateDoors.length ? "，其中包含允许中途经过的校门" : ""}。</p>
+          <div class="bit-legend" aria-label="位图图例">
+            <span><i style="background: var(--teal);"></i>已访问</span>
+            <span><i style="background: #eef3f5; border: 1px solid #d7e2e7;"></i>未访问</span>
+            <span><i style="background: #173247; height: 3px; vertical-align: middle;"></i>顶部深色短条 = 校门位</span>
+          </div>`;
+      }
+
+      function renderPairMask(pair) {
+        const a = pair.a;
+        const b = pair.b;
+        const missing = ALL ^ a.mask;
+        const targetBits = Array.from({ length: NODE_COUNT }, (_, bit) => Boolean(missing & (1 << bit)));
+        const exactMatch = b.mask === missing;
+        $("pairMaskPanel").innerHTML = `
+          <div class="mask-row">
+            <div class="mask-row-head">
+              <strong>第一趟 A</strong>
+              <span>mask = ${a.mask}　·　${binary13(a.mask)}</span>
+            </div>
+            ${bitGridHtml(a.mask, "tone-a", { label: `第一趟掩码 ${a.mask}` })}
+          </div>
+          <div class="mask-row target-row">
+            <div class="mask-row-head">
+              <strong>互补目标 ALL ^ A</strong>
+              <span>missing = ${missing}　·　${binary13(missing)}</span>
+            </div>
+            ${bitGridHtml(missing, "", { label: `互补目标掩码 ${missing}`, targetBits })}
+          </div>
+          <div class="mask-row">
+            <div class="mask-row-head">
+              <strong>第二趟 B</strong>
+              <span>mask = ${b.mask}　·　${binary13(b.mask)}</span>
+            </div>
+            ${bitGridHtml(b.mask, "tone-b", { label: `第二趟掩码 ${b.mask}`, targetBits })}
+          </div>
+          <div class="mask-equation">
+            ALL ^ ${a.mask} = ${missing}　·　B = ${b.mask}
+            <span class="match-pill">${exactMatch ? "B.mask == missing ✓" : "不匹配"}</span>
+          </div>
+          <p class="mask-caption">三行都按位 0→12 排列；中、下两行每一列都相同（绿框），说明第二趟恰好填满第一趟未访问的顶点。当前两组候选规模为 <b>${campusState.result.northPaths.length} × ${campusState.result.otherPaths.length} = ${fmtInt.format(campusState.result.comparisons)}</b> 次比较。</p>
+          <div class="bit-legend" aria-label="位图图例">
+            <span><i style="background: var(--teal);"></i>A 已访问</span>
+            <span><i style="background: var(--orange);"></i>B 已访问</span>
+            <span><i style="background: #eef3f5; border: 1px solid #d7e2e7;"></i>0 位</span>
+          </div>`;
+      }
+
+      function recomputeCampus(options = {}) {
+        if (options.closedEdgeIndex !== undefined) {
+          campusState.closedEdgeIndex = options.closedEdgeIndex;
+        }
+        if (options.singleKey !== undefined) {
+          campusState.singleSelectedKey = options.singleKey;
+        }
+        if (options.pairKey !== undefined) {
+          campusState.pairSelectedKey = options.pairKey;
+        }
+
+        campusState.result = computeCampus(campusState.closedEdgeIndex);
+        ensureCampusSelections();
+        updateRoadSelects();
+        renderRoadStatus();
+        renderCampusDiagnostics();
+        renderSingleSelection();
+        renderPairSelection();
+      }
+
+      function setClosedEdge(index, options = {}) {
+        const normalized = index >= 0 && index < EDGES.length ? index : -1;
+        recomputeCampus({ ...options, closedEdgeIndex: normalized });
+      }
+
+      function setSelectedSingleByIndex(index) {
+        const routes = campusState.result.singles;
+        if (!routes.length) return;
+        const next = Math.max(0, Math.min(routes.length - 1, index));
+        campusState.singleSelectedKey = routes[next].key;
+        renderSingleSelection();
+      }
+
+      function setSelectedPairByIndex(index) {
+        const pairs = campusState.result.pairs;
+        if (!pairs.length) return;
+        const next = Math.max(0, Math.min(pairs.length - 1, index));
+        campusState.pairSelectedKey = pairs[next].key;
+        renderPairSelection();
+      }
+
+      fillRoadSelects();
+      updateRoadSelects();
+
+      $$(".road-select-input").forEach((select) => {
+        select.addEventListener("change", (event) => {
+          setClosedEdge(Number(event.target.value));
+        });
+      });
+
+      $$("[data-road-reset]").forEach((button) => {
+        button.addEventListener("click", () => setClosedEdge(-1));
+      });
+
+      $$("[data-road-close]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const edgeIndex = EDGE_INDEX_BY_KEY.get(button.dataset.roadClose);
+          if (edgeIndex !== undefined) setClosedEdge(edgeIndex);
+        });
+      });
+
+      $$("[data-example]").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (button.dataset.example === "single") {
+            setClosedEdge(-1, { singleKey: EXAMPLE_SINGLE_KEY });
+          } else {
+            setClosedEdge(-1, { pairKey: EXAMPLE_PAIR_KEY });
+          }
+        });
+      });
+
+      $("singleSelect").addEventListener("change", (event) => {
+        campusState.singleSelectedKey = event.target.value;
+        renderSingleSelection();
+      });
+      $("pairSelect").addEventListener("change", (event) => {
+        campusState.pairSelectedKey = event.target.value;
+        renderPairSelection();
+      });
+      $("singlePrev").addEventListener("click", () => {
+        const routes = campusState.result.singles;
+        const index = routes.findIndex((route) => route.key === campusState.singleSelectedKey);
+        setSelectedSingleByIndex(index - 1);
+      });
+      $("singleNext").addEventListener("click", () => {
+        const routes = campusState.result.singles;
+        const index = routes.findIndex((route) => route.key === campusState.singleSelectedKey);
+        setSelectedSingleByIndex(index + 1);
+      });
+      $("pairPrev").addEventListener("click", () => {
+        const pairs = campusState.result.pairs;
+        const index = pairs.findIndex((pair) => pair.key === campusState.pairSelectedKey);
+        setSelectedPairByIndex(index - 1);
+      });
+      $("pairNext").addEventListener("click", () => {
+        const pairs = campusState.result.pairs;
+        const index = pairs.findIndex((pair) => pair.key === campusState.pairSelectedKey);
+        setSelectedPairByIndex(index + 1);
+      });
+
+      function bindMapInteraction(svg) {
+        const activateEdge = (edgeElement) => {
+          const edgeIndex = Number(edgeElement.dataset.edge);
+          const nextClosed = campusState.closedEdgeIndex === edgeIndex ? -1 : edgeIndex;
+          setClosedEdge(nextClosed);
+          window.requestAnimationFrame(() => {
+            const focusTarget = svg.querySelector(`[data-edge="${edgeIndex}"]`);
+            if (focusTarget) focusTarget.focus();
+          });
+        };
+        svg.addEventListener("click", (event) => {
+          const edge = event.target.closest("[data-edge]");
+          if (edge) activateEdge(edge);
+        });
+        svg.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          const edge = event.target.closest("[data-edge]");
+          if (!edge) return;
+          event.preventDefault();
+          activateEdge(edge);
+        });
+      }
+      bindMapInteraction($("singleMap"));
+      bindMapInteraction($("pairMap"));
+
+      // 初始化各模块的默认画面
+      setActiveTab(0, { scroll: false });
+      renderHeapSnapshot({ animate: false });
+      recomputeCampus();
+      if (campusState.result.singles.length) {
+        setSelectedSingleByIndex(Math.max(0, campusState.result.singles.findIndex((route) => route.key === EXAMPLE_SINGLE_KEY)));
+      }
+      if (campusState.result.pairs.length) {
+        setSelectedPairByIndex(Math.max(0, campusState.result.pairs.findIndex((pair) => pair.key === EXAMPLE_PAIR_KEY)));
+      }
+    })();
+  </script>
+</body>
+</html>

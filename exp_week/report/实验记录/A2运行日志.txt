@@ -1,0 +1,52 @@
+[PASS] constants_rank_keys
+[PASS] random_sequence
+[PASS] interface_and_invalid_parameters
+[PASS] controlled_boundaries
+[PASS] monotonic_and_ranking_extremes
+[PASS] random_against_sort
+[PASS] stream_top_and_replacements
+[PASS] real_contest_top10
+[PASS] billion_complete_1000_regression
+[PASS] correctness_complete
+CSV_LEGEND elapsed_us=algorithm_only; replaced=heap_strict_replacements_or_NA; storage_bytes=full_sort_copy_or_candidate_heap; order=alternating_execution_order; shared_input_bytes=experiment_only_not_candidate_storage
+RUN series=fixed_k n=10000 k=10 repeats=10
+SUMMARY series=fixed_k n=10000 k=10 repeats=10
+  SORT mean_us=401.390 median_us=365.700 min_us=353.900 max_us=730.200 storage_bytes=40000
+  HEAP mean_us=12.860 median_us=12.850 min_us=12.500 max_us=13.400 replaced_mean=71.000 storage_bytes=40
+  SPEEDUP=31.212 shared_input_bytes=40000
+RUN series=fixed_k n=100000 k=10 repeats=10
+SUMMARY series=fixed_k n=100000 k=10 repeats=10
+  SORT mean_us=4513.520 median_us=4504.200 min_us=4491.200 max_us=4569.800 storage_bytes=400000
+  HEAP mean_us=118.210 median_us=116.800 min_us=113.800 max_us=125.400 replaced_mean=97.000 storage_bytes=40
+  SPEEDUP=38.182 shared_input_bytes=400000
+RUN series=fixed_k n=1000000 k=10 repeats=10
+SUMMARY series=fixed_k n=1000000 k=10 repeats=10
+  SORT mean_us=57967.350 median_us=57362.600 min_us=54309.400 max_us=64994.700 storage_bytes=4000000
+  HEAP mean_us=1304.410 median_us=1321.050 min_us=1148.000 max_us=1498.900 replaced_mean=115.000 storage_bytes=40
+  SPEEDUP=44.440 shared_input_bytes=4000000
+RUN series=fixed_k n=10000000 k=10 repeats=10
+SUMMARY series=fixed_k n=10000000 k=10 repeats=10
+  SORT mean_us=635596.540 median_us=639992.800 min_us=594945.500 max_us=658976.700 storage_bytes=40000000
+  HEAP mean_us=11394.660 median_us=11498.100 min_us=8658.000 max_us=12990.600 replaced_mean=141.000 storage_bytes=40
+  SPEEDUP=55.780 shared_input_bytes=40000000
+RUN series=fixed_n n=1000000 k=10 repeats=10
+SUMMARY series=fixed_n n=1000000 k=10 repeats=10
+  SORT mean_us=51477.260 median_us=51487.450 min_us=49241.500 max_us=54742.800 storage_bytes=4000000
+  HEAP mean_us=892.750 median_us=876.450 min_us=803.600 max_us=1072.400 replaced_mean=115.000 storage_bytes=40
+  SPEEDUP=57.661 shared_input_bytes=4000000
+RUN series=fixed_n n=1000000 k=100 repeats=10
+SUMMARY series=fixed_n n=1000000 k=100 repeats=10
+  SORT mean_us=50804.420 median_us=50446.600 min_us=49322.100 max_us=52693.100 storage_bytes=4000000
+  HEAP mean_us=891.170 median_us=891.100 min_us=851.400 max_us=943.700 replaced_mean=922.000 storage_bytes=400
+  SPEEDUP=57.009 shared_input_bytes=4000000
+RUN series=fixed_n n=1000000 k=1000 repeats=10
+SUMMARY series=fixed_n n=1000000 k=1000 repeats=10
+  SORT mean_us=50849.700 median_us=50454.750 min_us=49201.900 max_us=54107.900 storage_bytes=4000000
+  HEAP mean_us=1146.750 median_us=1140.650 min_us=1079.400 max_us=1209.400 replaced_mean=6940.000 storage_bytes=4000
+  SPEEDUP=44.342 shared_input_bytes=4000000
+RUN series=fixed_n n=1000000 k=10000 repeats=10
+SUMMARY series=fixed_n n=1000000 k=10000 repeats=10
+  SORT mean_us=50876.460 median_us=50983.950 min_us=49281.900 max_us=52932.000 storage_bytes=4000000
+  HEAP mean_us=4200.380 median_us=3954.100 min_us=3849.500 max_us=5834.400 replaced_mean=46363.000 storage_bytes=40000
+  SPEEDUP=12.112 shared_input_bytes=4000000
+[PASS] experiments_complete

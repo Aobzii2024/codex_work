@@ -1,0 +1,17 @@
+[project]
+name = "exp-week-tools"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "python-docx==1.2.0",
+    "lxml==6.2.1",
+    "Pillow==13.0.0",
+    "PyMuPDF==2.2",
+    "reportlab==5.1.3",
+    "pywin32==312; sys_platform == 'win32'",
+    "pywinpty==3.1.2; sys_platform == 'win32'",
+    "playwright==1.66.0",
+]
+
+[tool.uv]
+package = false

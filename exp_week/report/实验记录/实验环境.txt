@@ -1,0 +1,40 @@
+A2 与 B2  实验环境及命令
+采集时间 2026-12-16 19:11:05 +08:00
+Microsoft Windows 11 家庭版 中文版 10.0.26300 / 64 位
+Intel(R) Core(TM) Ultra 9 285H
+内存 31.50 GiB
+g++.exe (x86_64-posix-seh-rev1, Built by MinGW-Builds project) 15.2.0
+x86_64-w64-mingw32
+目标 Windows 10，实际验证平台以上述系统为准。
+旧版构建，解压 01-代码.zip 后在 main 目录执行 .\build.bat
+g++ -std=c++17 -O2 -flto -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -finput-charset=UTF-8 -fexec-charset=UTF-8 -static main.cpp console.cpp top.cpp campus.cpp tour.cpp -o exp.exe
+
+正式程序与独立测试（在 code 目录的 cmd.exe 执行）
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -finput-charset=UTF-8 -fexec-charset=UTF-8 -static main.cpp console.cpp top.cpp campus.cpp tour.cpp -o exp.exe
+.\build.bat
+.\exp.exe
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -I. tests\test_a2.cpp top.cpp -o test_a2.exe
+g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -I. tests\test_b2.cpp campus.cpp -o test_b2.exe
+.\test_a2.exe > a2.csv 2> a2.log
+.\test_b2.exe > b2.csv 2> b2.log
+正式复核可在 cmd.exe 中运行 .\exp.exe < ..\report\实验记录\标准输入.txt > rerun.txt
+以上以 code 为工作目录。采集时将测试二进制输出至独立临时目录，CSV 和日志存入本记录目录。
+每组程序退出码为 0 才采信。0 正常退出，非法输入测试另见集成验证。
+Windows 11 中文版使用 ConPTY 驱动真实 exp.exe，xterm.js 显示交互并截图。EOF、流错误和回归另行验证。
+Windows 10 未实机验证。终端截图和标准输入回归属于不同轮次，耗时会变化。
+
+A2 开始 2026-12-16T19:23:34+08:00
+A2 结束 2026-12-16T19:23:45+08:00  退出码 0
+B2 开始 2026-12-16T19:23:45+08:00
+B2 结束 2026-12-16T19:23:45+08:00  退出码 0
+
+计时与统计
+固定种子 42，每轮输入顺序一致。正式 A2 计入生成、筛选和最后整理，不计打印。B2 分开计 DFS 和配对。
+A2 纯算法实验先用 next30 生成共享输入。排序每轮另复制未排序数据，堆预留 K 项，两项准备均不计时。
+排序使用降序 std::sort，堆使用正式 offer 和 finish，计时后逐项核对。奇数轮先排序，偶数轮先堆。
+storage_bytes 是工作元素字节数，排除共享输入、容器开销和其他进程内存，排序组替换次数不适用。
+固定 K 系列和固定 N 系列分别采集，共同点 N=1000000、K=10 有两次独立观测，保留两组原值。
+B2 预热一次，各用相同候选和比较顺序，每批 100 轮，奇数批先数组，偶数批先掩码。按每批总微秒除以 100 求单轮样本。
+两组计时包括结果写入和相同的消费校验值计算，排除 DFS、打印和独立集合核对。
+均值为十个样本的算术平均，中位数为排序后第 5、6 项的平均，加速比为基准均值除以优化均值。
+本机后台负载和频率未固定。应用程序、截图和对照实验的计时边界不同，不能直接混用。

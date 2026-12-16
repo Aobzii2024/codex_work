@@ -1,0 +1,5 @@
+materials/** -text
+report/实验记录/** -text
+*.docx binary
+*.pdf binary
+*.png binary
