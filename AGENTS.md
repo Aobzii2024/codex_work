@@ -13,6 +13,16 @@
 - 只修改本次任务明确范围内的文件，不触碰其他项目目录。
 - 不改动无关代码，不顺手重构无关文件。
 
+## 跨平台（Windows 与 Linux 云端）约定
+
+- Git 只同步源码、配置、依赖清单与测试；依赖目录、虚拟环境、构建产物、可执行文件、数据库数据不提交（见 `.gitignore`）。
+- 在哪个平台改动，就在哪个平台安装依赖、编译并运行测试；无法在另一端验证时，在说明里写明「未在 X 上验证」。
+- 共享代码用跨平台写法：`pathlib` / 相对路径，不硬编码 `C:\` 或 `/workspace`；操作系统差异用 `sys.platform` 等判断。
+- 文件读写显式使用 UTF-8；换行由 `.gitattributes` 统一（文本 LF，`.cmd` / `.bat` CRLF）。
+- 依赖清单随项目维护：Python 声明 `requires-python`（云端 3.12、Windows 3.14，共享代码以较低版本为准）；Node 提交 `package-lock.json`，不要提交 `node_modules/`。
+- 平台专属脚本分开：Windows 用 `scripts\*.cmd`；Linux / 云端用 `python3 scripts/sync.py`。
+- 二进制产物（`.exe`、Linux 可执行文件、Docker 镜像、构建压缩包）不进 Git；需要交付时走 GitHub Releases 或 Actions artifacts。
+
 ## 提交与推送
 
 - 提交前查看 `git status` 与 `git diff`。

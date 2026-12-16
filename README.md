@@ -12,7 +12,7 @@ codex_work/
 ├── A/               # 项目 A（Python，同步验证项目）
 ├── B/               # 项目 B（示例，待创建）
 ├── C/               # 项目 C（示例，待创建）
-└── scripts/         # Windows 一键同步脚本
+└── scripts/         # 一键同步脚本（Windows / Linux）
 ```
 
 每个项目一个子文件夹；项目可以有自己额外的 `AGENTS.md`、`README.md`。项目确定后再创建对应目录并安装依赖，依赖不进版本库。
@@ -31,12 +31,16 @@ codex_work/
 - 不提交 `node_modules/`、虚拟环境、构建产物与日志（见 `.gitignore`）。
 - 实际密钥留在各自设备/云端环境中单独配置。
 
-## Windows 一键脚本
+## 一键同步脚本
 
-- 开工前：`scripts\work_start.cmd`（执行 `git pull --ff-only`）。
-- 阶段收尾：`scripts\work_done.cmd <项目目录或文件> "<提交信息>"`，只暂存指定范围；提交失败时不会推送。
+- Windows：开工前 `scripts\work_start.cmd`；阶段收尾 `scripts\work_done.cmd <项目目录或文件> "<提交信息>"`。
+- Linux / 云端：开工前 `python3 scripts/sync.py start`；阶段收尾 `python3 scripts/sync.py done <项目目录或文件> "<提交信息>"`。
+- 两者都只暂存指定范围；暂存区非空、无改动或提交失败时不会推送。详见 `scripts/README.md`。
 
-详见 `scripts/README.md`。
+## 跨平台
+
+- Git 只同步源码、配置、依赖清单与测试；依赖目录与构建产物在各平台本地生成，不提交。
+- 在哪个平台改动，就在哪个平台安装依赖并运行测试；跨平台约定详见 `AGENTS.md`。
 
 ## 备注
 
