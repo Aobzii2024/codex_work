@@ -9,9 +9,10 @@ codex_work/
 ├── README.md        # 仓库说明与协作约定
 ├── AGENTS.md        # 给各端 agent 的通用协作规则
 ├── .gitignore       # 通用忽略规则
-├── A/               # 项目 A（示例，待创建）
+├── A/               # 项目 A（Python，同步验证项目）
 ├── B/               # 项目 B（示例，待创建）
-└── C/               # 项目 C（示例，待创建）
+├── C/               # 项目 C（示例，待创建）
+└── scripts/         # Windows 一键同步脚本
 ```
 
 每个项目一个子文件夹；项目可以有自己额外的 `AGENTS.md`、`README.md`。项目确定后再创建对应目录并安装依赖，依赖不进版本库。
@@ -30,6 +31,13 @@ codex_work/
 - 不提交 `node_modules/`、虚拟环境、构建产物与日志（见 `.gitignore`）。
 - 实际密钥留在各自设备/云端环境中单独配置。
 
+## Windows 一键脚本
+
+- 开工前：`scripts\work_start.cmd`（执行 `git pull --ff-only`）。
+- 阶段收尾：`scripts\work_done.cmd <项目目录或文件> "<提交信息>"`，只暂存指定范围；提交失败时不会推送。
+
+详见 `scripts/README.md`。
+
 ## 备注
 
-- 仓库为私有仓库；首次提交只包含骨架，项目目录待定。
+- 仓库为私有仓库。当前包含验证项目 `A/`（Python）。
