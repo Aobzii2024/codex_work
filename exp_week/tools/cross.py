@@ -23,7 +23,7 @@ a, r, c, es, ep, edges = json.loads(
 )
 assert [
     (str(i), f"{v['ticket']:05}", f"{v['cents'] / 100:.2f}") for i, v in enumerate(a, 1)
-] == cur["top"] and r == 69
+] == cur["top"] and r == 67
 assert [tuple(v["nodes"]) for v in c["singles"]] == s and [
     (tuple(v["a"]["nodes"]), tuple(v["b"]["nodes"])) for v in c["pairs"]
 ] == p

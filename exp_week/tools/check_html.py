@@ -1,4 +1,5 @@
 import json
+from verify import normal_scores
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -133,11 +134,8 @@ EXACT_RULES = []
 
 
 def make_heap_items():
-    state = 42
     items = []
-    for ticket in range(1, 10001):
-        state = (state * 214013 + 2531011) & 0xFFFFFFFF
-        cents = ((state >> 16) & 32767) % 10001
+    for ticket, cents in enumerate(normal_scores(), 1):
         key = (cents << 16) | (65535 - ticket)
         items.append({"ticket": ticket, "cents": cents, "key": key})
     return items
@@ -312,17 +310,10 @@ def main():
         # --------------------------------------------------------------
         # A2 Heap: exact snapshots and all controls
         # --------------------------------------------------------------
+        ranked = sorted(HEAP_ITEMS, key=lambda row: (-row["cents"], row["ticket"]))
         final_winners = [
-            ("1", "05675", "100.00", ""),
-            ("2", "06914", "99.99", ""),
-            ("3", "07312", "99.99", ""),
-            ("4", "06051", "99.97", ""),
-            ("5", "05275", "99.96", ""),
-            ("6", "07383", "99.96", ""),
-            ("7", "09076", "99.96", ""),
-            ("8", "09450", "99.96", ""),
-            ("9", "09307", "99.95", ""),
-            ("10", "02796", "99.91", "堆顶"),
+            (str(i), f"{v['ticket']:05}", f"{v['cents']/100:.2f}", "堆顶" if i==10 else "")
+            for i, v in enumerate(ranked[:10], 1)
         ]
         expect_eq(
             page.locator("#heapProcessed").inner_text(),
@@ -331,11 +322,11 @@ def main():
         )
         expect_eq(
             page.locator("#heapRootValue").inner_text(),
-            "#02796 · 99.91",
+            "#04524 · 95.18",
             "heap initial root",
         )
         expect_eq(
-            page.locator("#heapReplaced").inner_text(), "69", "heap initial replaced"
+            page.locator("#heapReplaced").inner_text(), "67", "heap initial replaced"
         )
         expect_eq(
             page.locator("#heapCompared").inner_text(), "9,990", "heap initial compared"
@@ -345,7 +336,7 @@ def main():
         )
         expect_eq([tuple(row) for row in rows], final_winners, "final top-10 rows")
         tie_note = page.locator("#tieNote").inner_text()
-        assert_true("小考号 06914 排在前面" in tie_note, f"tie note wrong: {tie_note}")
+        assert_true("同分时考号越小优先级越高" in tie_note, f"tie note wrong: {tie_note}")
         expect_eq(
             page.locator("#heapStageBadge").inner_text(),
             "读取完成",
@@ -358,7 +349,7 @@ def main():
         )
         checker.mark("a2-final-results-and-tie-rule")
 
-        needed_snapshots = {0, 1, 9, 10, 11, 12, 16, 100, 5000, 9307, 9449, 9450, 10000}
+        needed_snapshots = {0, 1, 9, 10, 11, 12, 16, 18, 100, 5000, 6668, 8164, 8165, 10000}
         snapshots = make_heap_snapshots(needed_snapshots)
         action_badges = {
             "empty": "等待输入",
@@ -369,6 +360,9 @@ def main():
         }
         for n in sorted(needed_snapshots):
             set_input(page, "#heapSlider", n, "input")
+            if n == 18:
+                assert_true("小考号 00015 排在前面" in page.locator("#tieNote").inner_text(),
+                            "第 18 人与第 15 人同为 79.27 分，小考号应优先")
             snapshot = snapshots[n]
             expect_eq(
                 page.locator("#heapProcessed").inner_text().replace(",", ""),
@@ -490,10 +484,10 @@ def main():
                     True,
                     "next replace disabled at end",
                 )
-            if n in (9307, 9449, 9450):
+            if n in (6668, 8164, 8165):
                 expect_eq(
                     page.locator("#heapNextReplace").is_disabled(),
-                    n == 9450,
+                    n == 8165,
                     f"next replace at {n}",
                 )
 

@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -16,11 +17,30 @@ def norm(t):
     return t if t[0] < t[-1] else t[::-1]
 
 
+def normal_scores(seed=42):
+    """独立重放截断正态输入，以整数分档返回 10000 份成绩。"""
+    def unit():
+        nonlocal seed
+        seed = (214013 * seed + 2531011) & 0xffffffff
+        return (((seed >> 16) & 32767) + 0.5) / 32768
+    for _ in range(10000):
+        while True:
+            mark = 60 + 12 * math.sqrt(-2 * math.log(unit())) * math.cos(math.tau * unit())
+            if 0 <= mark <= 100:
+                yield math.floor(mark * 100 + 0.5)
+                break
+
+
 def parse(filename, old=False):
     s = Path(filename).read_text("utf-8-sig")
     top = re.findall(r"(?m)^[ \t]*(\d+)\s+(\d{5})\s+(\d+\.\d\d)[ \t]*$", s)
     assert [int(k) for k, *_ in top] == list(range(1, 11)), top
-    assert top[-1][1:] == ("02796", "99.91")
+    if old:
+        assert top[-1][1:] == ("02796", "99.91")
+    else:
+        ranked = sorted(enumerate(normal_scores(), 1), key=lambda x: (-x[1], x[0]))
+        assert top == [(str(i), f"{n:05}", f"{v/100:.2f}")
+                       for i, (n, v) in enumerate(ranked[:10], 1)]
     largest = []
     for i, chunk in re.findall(r"(?m)^[ \t]*(\d+)\s*\|([ \d]+)$", s):
         assert int(i) == len(largest) + 1
@@ -84,9 +104,9 @@ if __name__ == "__main__":
         ) == json.loads(json.dumps(old))
     else:
         cur, s, p = parse(sys.argv[1])
-        for k in cur:
+        for k in cur.keys() - {"top"}:
             assert cur[k] == old[k], k
-        print("新版与旧版完整内容一致")
+        print("正态名单与独立排序一致，千项和校园结果与旧版一致")
         print(
             "示例序号",
             s.index((0, 4, 5, 6, 7, 9, 10, 8, 11, 12, 1)) + 1,

@@ -2,6 +2,7 @@ import csv
 import datetime
 import json
 import statistics as st
+import re
 import subprocess as sp
 import sys
 
@@ -47,6 +48,8 @@ if sys.argv[1:] == ["--run"]:
                 check=True,
             )
         logs.append(name + " 结束 " + now() + "  退出码 0")
+    with (ev / "成绩分布对照.csv").open("wb") as out:
+        sp.run([output / "test_a2.exe", "--scores"], stdout=out, check=True)
     (ev / "times.txt").write_text("\n".join(logs), "utf8")
 a, b = [
     list(
@@ -128,6 +131,24 @@ with (output / "实验汇总.csv").open("w", encoding="utf-8-sig", newline="") a
     )
     for row in res + [["B2 每批折算至单轮", "", "", *stats, "", "", ""]]:
         w.writerow([f"{x:.4f}" if type(x) == float else x for x in row])
-(output / "stats.json").write_text(
-    json.dumps(dict(a=res, b=stats, ar=ar, ma=ma)), "utf8"
-)
+rows = list(csv.DictReader((ev / "成绩分布对照.csv").read_text("utf-8-sig").splitlines()))
+assert len(rows) == 40
+dist = {}
+for index, row in enumerate(rows):
+    turn = index // 2 + 1
+    assert int(row["round"]) == turn and int(row["seed"]) == 41 + turn
+    assert int(row["position"]) == index % 2 + 1 and row["verified"] == "1"
+    assert row["distribution"] == ("normal" if (turn + index) % 2 == 0 else "original")
+    assert float(row["generate_us"]) > 0 and float(row["select_us"]) > 0
+for kind in ("original", "normal"):
+    group = [row for row in rows if row["distribution"] == kind]
+    dist[kind] = [st.median(float(row[k]) for row in group)
+                  for k in ("generate_us", "select_us", "replaced")]
+data = dict(a=res, b=stats, ar=ar, ma=ma, dist=dist)
+if sys.argv[1:] != ["--run"]:
+    # 菜单耗时与正文截图取自同一轮交互，独立基准只用于算法对照。
+    session = (ev / "截图完整输出.txt").read_text("utf-8-sig")
+    menu = re.findall(r"耗时\s+([0-9.]+) 微秒", session)
+    assert len(menu) == 5, menu
+    data["menu"] = list(map(float, menu))
+(output / "stats.json").write_text(json.dumps(data), "utf8")

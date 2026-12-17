@@ -93,4 +93,7 @@ void finish(TopK& heap);
 // 返回：包含降序结果、capacity 和 replaced 统计的 TopK 对象；非法参数抛 invalid_argument。
 TopK streamTop(uint32_t seed, int n, int k);
 
+// 参数 state 为可更新的随机状态。返回截断正态成绩，单位为百分之一分。
+unsigned normalScore(Key& state);
+
 #endif

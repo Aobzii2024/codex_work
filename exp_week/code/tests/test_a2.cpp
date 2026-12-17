@@ -256,7 +256,7 @@ static void boundaries() {
 static void regression() {
     std::vector<ContestExpectation> records;  // 以原始字段保存所有考生
     TopK heap(PLACES);                        // 只保留十个键
-    uint32_t state = SEED;                    // 菜单 1 的初始状态
+    uint32_t state = SEED;                    // 原随机对照的初始状态
     for (unsigned id = 1; id <= PEOPLE; ++id) {
         const unsigned cents = next15(state) % 10001u;
         records.push_back({id, cents});
@@ -314,9 +314,55 @@ static void measure(const char* series, int n, int k) {
     }
 }
 
-// 无参数。正常完成返回 0，检查失败返回 1，其他异常返回 2。
-int main() {
+// 生成一届万人赛，记录生成与筛选各自的时间。预热轮仅检查结果。
+static void compareScores(Key seed, bool normal, int round, int position) {
+    Key state = seed;  // 两种方法分别从同一种子开始
+    Keys keys(PEOPLE);  // 在计时前分配测试输入，正式菜单仍逐项读入
+    TopK heap(PLACES);  // 两组均用相同的十人堆
+    const auto begin = Clock::now();
+    for (unsigned id = 1; id <= PEOPLE; ++id) {
+        const unsigned cents = normal ? normalScore(state) : next15(state) % 10001u;
+        keys[id - 1] = rankKey(cents, id);
+    }
+    const auto split = Clock::now();
+    for (Key key : keys) offer(heap, key);
+    finish(heap);
+    const auto end = Clock::now();
+
+    // 按两个字段独立排序，核对每轮全部十个名次。
+    for (unsigned i = 0; i < PEOPLE; ++i)
+        expect(score(keys[i]) <= 10000 && ticket(keys[i]) == i + 1, "成绩或考号越界");
+    std::sort(keys.begin(), keys.end(), [](Key a, Key b) {
+        if (score(a) != score(b)) return score(a) > score(b);
+        return ticket(a) < ticket(b);
+    });
+    keys.resize(PLACES);
+    expect(heap.data == keys, "分布实验前十名不符");
+    if (normal && seed == SEED)
+        expect(heap.replaced == 67 && ticket(keys.back()) == 4524 && score(keys.back()) == 9518,
+               "截断正态固定种子回归失败");
+    if (round == 0) return;
+    using Us = std::chrono::duration<double, std::micro>;  // 统一用微秒
+    std::cout << round << ',' << seed << ',' << position << ','
+              << (normal ? "normal" : "original") << ',' << Us(split - begin).count()
+              << ',' << Us(end - split).count() << ',' << heap.replaced << ",1\n";
+}
+
+// 默认执行原有测试，--scores 单独输出两种成绩分布的对照记录。
+int main(int argc, char* argv[]) {
     try {
+        if (argc == 2 && std::string(argv[1]) == "--scores") {
+            std::cout << "round,seed,position,distribution,generate_us,select_us,replaced,verified\n"
+                      << std::fixed << std::setprecision(3);
+            for (int i = 0; i <= 20; ++i) {  // 第 0 轮预热，不写入记录
+                const Key seed = SEED + static_cast<Key>(i == 0 ? 0 : i - 1);
+                compareScores(seed, i % 2 == 0, i, 1);
+                compareScores(seed, i % 2 != 0, i, 2);
+            }
+            return 0;
+        }
+        expect(argc == 1, "仅支持 --scores 选项");
+        compareScores(SEED, true, 0, 1);
         boundaries();
         regression();
         std::cerr << "[PASS] A2 边界、万人名单与十亿项完整回归通过\n";

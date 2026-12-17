@@ -1,9 +1,10 @@
 import csv
 import re
 import statistics
+import heapq
 import zipfile
 
-from verify import ev, here, parse
+from verify import ev, here, parse, normal_scores
 
 # 人工读取任务书原图，按小编号端点分组。正式算法以外的独立输入。
 EDGES = [
@@ -56,20 +57,29 @@ from docx.text.paragraph import Paragraph
 
 prompts = [Paragraph(n, ref).text for n in list(ref._element.body)[215:246]]
 assert "\n".join(prompts) in text, "学校模板第七章提示文字不完整"
-seen = {}
+# 仅核验第四章关键代码，逐段对照文件行号与实际 C++ 语句。
+from textwrap import dedent
+
+fragments = []
+source_lines = 0
 for i, r in enumerate(d.paragraphs):
-    m = re.search(r"附录 A　(\w+\.\w+)　　第 (\d+)–(\d+) 行", r.text)
-    if not m:
+    match = re.search(r"（(\w+\.(?:h|cpp)) 第 (\d+)–(\d+) 行）$", r.text)
+    if not match:
         continue
-    name, l, h = m.groups()
-    lines = (root / "code" / name).read_text("utf-8-sig").splitlines()
-    assert int(l) == seen.get(name, 0) + 1 and d.paragraphs[i + 1].text == "\n".join(
-        lines[int(l) - 1 : int(h)]
-    )
-    seen[name] = int(h)
-assert len(seen) == 8 and sum(seen.values()) == 553
-for k in seen:
-    assert len((root / "code" / k).read_text("utf8").splitlines()) == seen[k]
+    name, lo, hi = match.groups()
+    src = (root / "code" / name).read_text("utf-8-sig").splitlines()
+    assert 1 <= int(lo) <= int(hi) <= len(src)
+    rows = src[int(lo)-1:int(hi)]
+    expected = dedent("\n".join(line.split("//")[0].rstrip() for line in rows))
+    assert d.paragraphs[i+1].text == expected, r.text
+    assert d.paragraphs[i+2].style.name == "Body Text", "代码后缺少说明：" + r.text
+    fragments.append(expected)
+    source_lines += len(rows)
+excerpts = "\n".join(fragments)
+for required in ("rankKey(", "build(heap.data)", "key <= data[child]", "graph.adj[v]",
+                 "mask & SPOTS", "mask & DOORS", "DOORS & ~mask", "path.pop_back()",
+                 "ALL ^ a.mask", "result.pairs.push_back"):
+    assert required in excerpts, required
 
 
 def read(n):
@@ -114,11 +124,10 @@ for i, p in enumerate(pdf):
 print(
     "报告逐页校验通过",
     len(pdf),
-    "页，封面信息、评分表像素、模板部件、章节、页码、附录",
-    sum(seen.values()),
+    "页，封面信息、评分表像素、模板部件、章节、页码、第四章关键代码",
+    source_lines,
     "行及两项实验数据复算符合。",
 )
-import heapq
 from hashlib import sha256
 
 flat = re.sub(r"\s+", "", "".join(page.get_text() for page in pdf))
@@ -127,7 +136,36 @@ for heading in d.paragraphs:
         label = re.sub(r"\s+", "", heading.text)
         assert label in flat, label
 assert all(len(page.get_text().strip()) > 200 for page in pdf)
-assert len(d.tables) == 6  # 封面、评分页、四张正文表
+assert len(d.tables) == 7  # 封面、评分页、五张正文表
+scores = read("成绩分布对照.csv")
+assert len(scores) == 40
+for i, kind in enumerate(("original", "normal"), 1):
+    sample = [v for v in scores if v["distribution"] == kind]
+    assert [int(v["seed"]) for v in sample] == list(range(42, 62))
+    assert all(v["verified"] == "1" for v in sample)
+    vals = [statistics.median(float(v[k]) for v in sample)
+            for k in ("generate_us", "select_us", "replaced")]
+    assert cells(d, 5)[i][1:] == [f"{vals[0]:.2f}", f"{vals[1]:.2f}", f"{vals[2]:g}"]
+# 逐个种子重放两种成绩流，独立检查替换次数，避免把两组原始记录对调。
+for row in scores:
+    seed = int(row["seed"])
+    values = []
+    if row["distribution"] == "original":
+        for _ in range(10000):
+            seed = (214013 * seed + 2531011) & 0xffffffff
+            values.append(((seed >> 16) & 32767) % 10001)
+    else:
+        values = list(normal_scores(seed))
+    candidates = []
+    replaced = 0
+    for number, cents in enumerate(values, 1):
+        key = (cents, -number)
+        if len(candidates) < 10:
+            heapq.heappush(candidates, key)
+        elif key > candidates[0]:
+            heapq.heapreplace(candidates, key)
+            replaced += 1
+    assert replaced == int(row["replaced"]), row
 with zipfile.ZipFile(report) as archive:
     media = {archive.read(name) for name in archive.namelist() if name.startswith("word/media/")}
 shots = list((ev / "报告截图").glob("*.png"))
@@ -137,7 +175,25 @@ for shot in shots:
     with Image.open(shot) as im:
         assert max(im.convert("RGB").getpixel((0, 0))) < 80, shot
 assert len(fitz.open(here / "04-导读与验收讲解.pdf")) == 9
-assert len(d.inline_shapes) == 15
+assert len(d.inline_shapes) == 16
+# 题图必须按原比例完整落在正文第 1 页，下一章从第 2 页开始。
+campus_map = materials / "仙林校区地图与道路图.png"
+assert campus_map.read_bytes() in media
+with Image.open(campus_map) as original:
+    w, h = original.size
+# Word 导出 PDF 时会重采样。用原件字节确认 DOCX，用印刷尺寸确认 PDF。
+shape = d.inline_shapes[0]
+rid = shape._inline.xpath(".//a:blip")[0].get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed")
+assert d.part.related_parts[rid].blob == campus_map.read_bytes()
+items = [v for v in pdf[2].get_image_info()
+         if abs(fitz.Rect(v["bbox"]).width - shape.width.pt) < 1
+         and abs(fitz.Rect(v["bbox"]).height - shape.height.pt) < 1]
+assert len(items) == 1, "题图未完整落在正文第 1 页"
+box = fitz.Rect(items[0]["bbox"])
+assert box.x0 >= 55 and box.x1 <= pdf[2].rect.width - 55
+assert box.y1 < pdf[2].rect.height - 58 and abs(box.width / box.height - w / h) < 0.002
+assert "题图" in pdf[2].get_text() and "需要插图" not in text
+assert "二、课题需求分析" in re.sub(r"\s+", "", pdf[3].get_text())
 for table in d.tables[2:]:
     assert "w:shd" not in table._tbl.xml
 for item in (ev / "原件SHA256.txt").read_text("utf-8-sig").splitlines():
@@ -153,16 +209,14 @@ for item in (ev / "原件SHA256.txt").read_text("utf-8-sig").splitlines():
 cur, S, P = parse(ev / "新版完整输出.txt")
 expected, _, _ = parse(ev / "旧版完整输出.txt", True)
 archived, _, _ = parse(ev / "截图完整输出.txt")
-assert expected == cur == archived
+assert cur == archived and all(cur[k] == expected[k] for k in cur.keys() - {"top"})
 assert sorted(EDGES) == sorted(
     (i, j) for i in cur["adj"] for j in cur["adj"][i] if i < j
 )
-state = 42
 heap = []
 records = []
-for ticket in range(1, 10001):
-    state = (214013 * state + 2531011) & 0xFFFFFFFF
-    key = (((state >> 16) & 32767) % 10001, -ticket)
+for ticket, value in enumerate(normal_scores(), 1):
+    key = (value, -ticket)
     if len(heap) < 10:
         heapq.heappush(heap, key)
     elif key > heap[0]:
@@ -185,7 +239,19 @@ assert [
     sum(sum(v < 4 for v in path) == gates for path in S) for gates in [2, 3, 4]
 ] == [7, 21, 17]
 assert len({tuple(sum(1 << x for x in s) for s in p) for p in P}) == 8
-appendix = [i for i, page in enumerate(pdf) if "附录Amain.cpp" in re.sub(r"\s+", "", page.get_text())]
-assert len(appendix) == 1 and len(pdf) - appendix[0] == 13
-assert all("附录A" in re.sub(r"\s+", "", page.get_text()) for page in list(pdf)[appendix[0]:])
-print("模板校验值、原图边、替换记录、排名键、截图与附录分页通过。")
+# 检查章节顺序和关键代码在 Word 中的实际分页。
+chapters = [p.text.strip() for p in ref.paragraphs if re.match("^[一二三四五六七八]、", p.text)]
+assert [p.text.strip() for p in d.paragraphs if re.match("^[一二三四五六七八]、", p.text)] == chapters
+for left, right, labels in [
+    (1, 2, ("（1）A2 物理竞赛录取", "（2）B2 游览校园")),
+    (2, 3, ("1 算法设计", "2 主要数据结构")),
+]:
+    part = text.split(chapters[left], 1)[1].split(chapters[right], 1)[0]
+    assert part.index(labels[0]) < part.index(labels[1])
+pages = [re.sub(r"\s+", "", page.get_text()) for page in pdf]
+begin = next(i for i, page in enumerate(pages) if chapters[3] in page)
+end = next(i for i, page in enumerate(pages) if chapters[4] in page)
+assert all("第" in page and "行）" in page for page in pages[begin:end])
+for snippet in fragments:
+    assert any(re.sub(r"\s+", "", snippet) in page for page in pages[begin:end]), snippet
+print("模板八章、原图边、替换记录、排名键、截图及关键代码通过。", len(fragments), "段")

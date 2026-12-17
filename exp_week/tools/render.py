@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import shutil
+
 import pymupdf as fitz
 from PIL import Image
 
@@ -63,10 +65,10 @@ def inspect(src, tag):
 
 
 if __name__ == "__main__":
-    word(
-        root / "materials" / "03-算法与数据结构设计-报告模板.docx",
-        here / "template.pdf",
-    )
+    # 使用副本，避免原模板在 Word 打开时出现文件占用提示。
+    template = here / "template.docx"
+    shutil.copyfile(root / "materials" / "03-算法与数据结构设计-报告模板.docx", template)
+    word(template, here / "template.pdf")
     with fitz.open(here / "template.pdf") as pdf:
         pdf[1].get_pixmap(matrix=fitz.Matrix(1.32, 1.32), alpha=False).save(
             str(here / "score.png")

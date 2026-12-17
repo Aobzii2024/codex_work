@@ -119,6 +119,22 @@ def down(x, y, z, label=""):
         t(x + 20, (y + z) / 2, label, 18)
 
 
+def functions():
+    start(900, 204)
+    node(450, 24, 210, 40, "主菜单", sz=22)
+    for x, title, items in [
+        (180, "A2  物理竞赛录取", ["万人选十", "十亿取千"]),
+        (630, "B2  游览校园", ["单次游览", "两次游览", "显示邻接表"]),
+    ]:
+        line((450, 44), (450, 60), (x, 60), (x, 76))
+        node(x, 96, 250, 40, title, sz=22)
+        for i, label in enumerate(items):
+            target = x + (i - (len(items) - 1) / 2) * 178
+            line((x, 116), (x, 137), (target, 137), (target, 158))
+            node(target, 179, 160, 42, label, sz=22)
+    end("functions")
+
+
 def module():
     start(880, 264)
     node(440, 27, 282, 44, "main.cpp　菜单分发")
@@ -209,8 +225,12 @@ def chart():
         if r["n"] == "1000000" and r["k"] == "10" and r["algorithm"] == "heap":
             groups.setdefault(r["series"], []).append(float(r["elapsed_us"]))
     t(13, 12, "堆耗时（微秒）", 19, "s", 1)
-    for y in [800, 1000, 1200, 1400, 1600]:
-        p = 36 + (1600 - y) * 0.21
+    peak = max(max(vals) for vals in groups.values())
+    step = max(100, math.ceil(peak / 400) * 50)
+    upper = math.ceil((peak + 10) / step) * step
+    scale = 168 / (step * 4)
+    for y in range(upper - step * 4, upper + 1, step):
+        p = 36 + (upper - y) * scale
         t(80, p, str(y), 20, "t", 2)
         line((93, p), (731, p), arr=0, stroke=1, gray=0.79)
     line((93, 36), (93, 225), (732, 225), arr=0)
@@ -218,7 +238,7 @@ def chart():
         t(118 + i * 66, 245, str(i + 1), 21, "t")
     t(751, 244, "轮次", 19, "s", 1)
     for j, ys in enumerate(groups.values()):
-        pts = [(118 + i * 66, 36 + (1600 - y) * 0.21) for i, y in enumerate(ys)]
+        pts = [(118 + i * 66, 36 + (upper - y) * scale) for i, y in enumerate(ys)]
         color = "#007969" if j else "#1B5B9A"
         line(*pts, arr=0, dash=bool(j), stroke=2.5, gray=color)
         for x, y in pts:
@@ -229,10 +249,13 @@ def chart():
                 c.rect(x - 5, y - 5, 10, 10, fill=1)
             else:
                 c.circle(x, y, 5, fill=1)
-        t(738, pts[-1][1], "固定 N 系列" if j else "固定 K 系列", 19, "s", 1, color)
+        legend_y = 154 if j else 90
+        line((746, legend_y - 20), (848, legend_y - 20), arr=0, dash=bool(j), stroke=2.5, gray=color)
+        t(741, legend_y, "固定 N 系列" if j else "固定 K 系列", 19, "s", 1, color)
     end("chart")
 
 
+functions()
 module()
 heap()
 campusflow()
@@ -309,30 +332,31 @@ def block(x, y, width, height, fill, label="", color=ink):
 
 def ranking():
     start(870, 147)
-    for x, label in [(90, "考号"), (320, "高 16 位  /  成绩"), (583, "低 16 位  /  反向考号"), (783, "名次")]:
+    for x, label in [(90, "考号"), (320, "高 16 位  /  成绩"), (583, "低 16 位  /  反向考号"), (783, "两人次序")]:
         t(x, 17, label, 19, col=ink)
-    for y, ticket, rank in [(40, 6914, 2), (95, 7312, 3)]:
+    for y, ticket, rank in [(40, 15, 1), (95, 18, 2)]:
         t(90, y + 22, f"{ticket:05}", 24, "h", col=ink)
-        block(190, y, 260, 44, pale, "9999")
-        block(453, y, 260, 44, mint if rank == 2 else sky, str(65535-ticket), teal if rank == 2 else blue)
+        block(190, y, 260, 44, pale, "7927")
+        block(453, y, 260, 44, mint if rank == 1 else sky, str(65535-ticket), teal if rank == 1 else blue)
         t(783, y + 22, str(rank), 24, "h", col=ink)
     end("ranking")
 
 
 def replacement():
-    # probe.cpp 记录的真实下沉路径。只显示发生变化的三个槽位。
+    # probe.cpp 记录的真实下沉路径。只显示发生变化的四个槽位。
     start(860, 178)
     for j, (index, before, after) in enumerate([
-        (0, "00123   99.90", "02796   99.91"),
-        (1, "02796   99.91", "09307   99.95"),
-        (3, "09307   99.95", "09450   99.96"),
+        (0, "02935  94.59", "04524  95.18"),
+        (1, "04524  95.18", "03250  95.41"),
+        (3, "03250  95.41", "00679  95.58"),
+        (8, "00679  95.58", "08165  96.34"),
     ]):
-        x = 136 + 239 * j
-        t(x + 114, 17, "下标 " + str(index), 19, col=ink)
-        block(x, 40, 228, 50, sand if not j else pale, before, rust if not j else ink)
-        block(x, 115, 228, 50, mint if j == 2 else sky, after, teal if j == 2 else blue)
+        x = 116 + 186 * j
+        t(x + 89, 17, "下标 " + str(index), 19, col=ink)
+        block(x, 40, 178, 50, sand if not j else pale, before, rust if not j else ink)
+        block(x, 115, 178, 50, mint if j == 3 else sky, after, teal if j == 3 else blue)
         if j:
-            line((x + 55, 90), (x - 65, 114), stroke=1.8)
+            line((x + 40, 90), (x - 52, 114), stroke=1.8)
     for y, label in [(65, "替换前"), (140, "替换后")]:
         t(66, y, label, 21, col=ink)
     end("replacement")
@@ -353,8 +377,10 @@ def routes():
 def pair_times():
     data = json.loads((here.parent / "stats.json").read_text("utf8"))
     start(880, 315)
-    for value in range(0, 61, 15):
-        y = 252 - value * 3.7
+    step = math.ceil(max(data["ar"] + data["ma"]) / 20) * 5
+    scale = 220 / (4 * step)
+    for value in range(0, 4 * step + 1, step):
+        y = 252 - value * scale
         line((68, y), (720, y), arr=0, stroke=1, gray=0.79)
         t(53, y, str(value), 19, "h", 2, ink)
     line((68, 22), (68, 252), (720, 252), arr=0)
@@ -362,7 +388,7 @@ def pair_times():
         t(99 + 65*i, 280, str(i+1), 20, "h", col=ink)
     t(741, 280, "批次", 19, "s", 1, ink)
     for key, label, color in [("ar", "访问数组", blue), ("ma", "位掩码", teal)]:
-        points = [(99 + 65*i, 252 - 3.7*v) for i,v in enumerate(data[key])]
+        points = [(99 + 65*i, 252 - scale*v) for i,v in enumerate(data[key])]
         line(*points, arr=0, stroke=2.5, gray=color, dash=key == "ma")
         c.setStrokeColor(HexColor(color))
         c.setFillColor(HexColor(color if key == "ar" else "#FFFFFF"))

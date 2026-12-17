@@ -2250,12 +2250,12 @@
         </div>
         <div class="stat-card orange">
           <span class="stat-label">堆顶 / 第 10 名</span>
-          <strong class="stat-value text" id="heapRootValue">#02796 · 99.91</strong>
+          <strong class="stat-value text" id="heapRootValue">#04524 · 95.18</strong>
           <span class="stat-note">当前最弱候选，也是十人的录取门槛</span>
         </div>
         <div class="stat-card">
           <span class="stat-label">堆顶替换次数</span>
-          <strong class="stat-value" id="heapReplaced">69</strong>
+          <strong class="stat-value" id="heapReplaced">67</strong>
           <span class="stat-note">只有更强的新候选才触发下沉</span>
         </div>
         <div class="stat-card">
@@ -2365,7 +2365,7 @@
           <h3>排名键：一次整数比较</h3>
           <code class="formula">(成绩百分制 &lt;&lt; 16) | (65535 − 考号)</code>
           <p>高 16 位保存成绩，低 16 位保存反向考号。整数越大优先级越高；同分时，小考号获得更大的低位。</p>
-          <p>例如第 1 名 <b>#05675 · 100.00</b> 的键为 <code>655,419,860</code>，第 10 名为 <code>654,832,915</code>。</p>
+          <p>例如第 1 名 <b>#06668 · 99.79</b> 的键为 <code>654,042,611</code>，第 10 名为 <code>623,832,659</code>。</p>
         </article>
         <article class="card teach-card">
           <h3>小根堆：只维护门槛</h3>
@@ -2378,13 +2378,13 @@
         <article class="card teach-card">
           <h3>复杂度与存储</h3>
           <code class="formula">O(N + R log K + K log K)　·　候选空间 O(K)</code>
-          <p><b>N = 10,000，K = 10：</b>候选元素只占 <b>40 B</b>；未进入前 10 的 9,990 人不保留。R 表示实际替换次数，当前为 <b>69</b> 次。</p>
+          <p><b>N = 10,000，K = 10：</b>候选元素只占 <b>40 B</b>；未进入前 10 的 9,990 人不保留。R 表示实际替换次数，当前为 <b>67</b> 次。</p>
         </article>
       </div>
 
       <details class="mini-details">
         <summary>复现参数与随机序列</summary>
-        <p>固定种子 <code>SEED = 42</code>；考号从 1 到 10,000；每名成绩取 <code>next15(state) % 10001</code>。更新式为 <code>state = state × 214013 + 2531011</code>（32 位无符号回绕），抽样为 <code>(state &gt;&gt; 16) &amp; 32767</code>。该序列用于可复现实验，不宣称均匀无偏或密码学安全。</p>
+        <p>固定种子 <code>SEED = 42</code>；考号从 1 到 10,000；每次将两个样本变为 <code>(next15() + 0.5) / 32768</code>，用 Box–Muller 变换产生正态成绩（参数 60、12）。超出 0～100 分则重抽，保留两位小数。更新式为 <code>state = state × 214013 + 2531011</code>（32 位无符号回绕），抽样为 <code>(state &gt;&gt; 16) &amp; 32767</code>。该序列用于可复现实验，不宣称均匀无偏或密码学安全。</p>
       </details>
     </section>
 
@@ -2917,7 +2917,13 @@ for a in northPaths:
         };
         const items = [];
         for (let ticket = 1; ticket <= TOTAL_CANDIDATES; ticket += 1) {
-          const cents = next15() % 10001;
+          let mark;
+          do {
+            const u = (next15() + 0.5) / 32768;
+            const v = (next15() + 0.5) / 32768;
+            mark = 60 + 12 * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+          } while (mark < 0 || mark > 100);
+          const cents = Math.round(mark * 100);
           const key = ((cents << ID_BITS) | (ID_MASK - ticket)) >>> 0;
           items.push({ ticket, cents, key });
         }

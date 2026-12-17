@@ -43,12 +43,12 @@ static void summary(const TopK& heap, int n, double elapsed) {
 
 // 无参数、无返回值。按考号依次生成成绩，计时覆盖生成、筛选与整理。
 void contest() {
-    std::cout << "\n  A2 万人选十    种子 " << SEED << "    正在计算，请稍候……\n" << std::flush;
+    std::cout << "\n  A2 万人选十  截断正态  种子 " << SEED << "    正在计算，请稍候……\n" << std::flush;
     TopK heap(PLACES);             // 前十名使用的候选堆
     std::uint32_t state = SEED;    // 本次模拟的随机状态
     const auto start = Clock::now();  // 成绩生成之前的时刻
     for (unsigned id = 1; id <= PEOPLE; ++id) {  // id 为当前考号
-        const unsigned cents = next15(state) % 10001u;  // 单位为百分之一分
+        const unsigned cents = normalScore(state);  // 单位为百分之一分
         offer(heap, rankKey(cents, id));
     }
     finish(heap);

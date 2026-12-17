@@ -1,5 +1,6 @@
 #include "top.h"
 
+#include <cmath>
 #include <cstddef>
 #include <stdexcept>
 
@@ -71,4 +72,17 @@ TopK streamTop(uint32_t seed, int n, int k) {
     }
     finish(heap);
     return heap;
+}
+
+// Box–Muller 变换。每次取两个开区间样本，越界重抽，避免人为堆积满分。
+unsigned normalScore(Key& state) {
+    constexpr double tau = 6.283185307179586;  // 一周的弧度数
+    for (;;) {
+        const double u = (next15(state) + 0.5) / 32768.0;  // 半径的随机输入，严格大于 0
+        const double v = (next15(state) + 0.5) / 32768.0;  // 角度的随机输入
+        const double z = std::sqrt(-2.0 * std::log(u)) * std::cos(tau * v);  // 标准正态样本
+        const double mark = 60.0 + 12.0 * z;  // 截断前的位置参数 60，尺度参数 12
+        if (mark >= 0.0 && mark <= 100.0)
+            return static_cast<unsigned>(std::lround(mark * 100.0));
+    }
 }

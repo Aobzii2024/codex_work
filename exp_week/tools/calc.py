@@ -2,16 +2,13 @@ import collections
 import csv
 import heapq
 
-from verify import ev, parse
+from verify import ev, parse, normal_scores
 
 D, S, P = parse(ev / "新版完整输出.txt")
-state = 42
 h = []
 changes = []
 allkeys = []
-for i in range(1, 10001):
-    state = (214013 * state + 2531011) & 4294967295
-    x = ((state >> 16) & 32767) % 10001
+for i, x in enumerate(normal_scores(), 1):
     k = (x, -i)
     allkeys.append(k)
     if len(h) < 10:

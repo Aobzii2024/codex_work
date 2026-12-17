@@ -12,22 +12,22 @@ int main(){
  for(unsigned i=1;i<=10000;i++){
    int count=heap.replaced;
    auto old=heap.data.empty()?0u:heap.data[0];
-   auto key=rankKey(next15(state)%10001u,i);
-   if (i == 9450) {
-     assert(ticket(heap.data[1]) == 2796 && ticket(heap.data[3]) == 9307);
+   auto key=rankKey(normalScore(state),i);
+   if (i == 8165) {
+     assert(ticket(heap.data[1]) == 4524 && ticket(heap.data[3]) == 3250);
    }
    offer(heap,key);
    if(heap.replaced!=count){
      last=i;
-     if(i==9450){
-       assert(ticket(heap.data[1]) == 9307 && ticket(heap.data[3]) == 9450);
-       assert(ticket(old)==123&&score(old)==9990&&score(key)==9996&&ticket(heap.data[0])==2796);
+     if(i==8165){
+       assert(ticket(heap.data[1]) == 3250 && ticket(heap.data[3]) == 679 && ticket(heap.data[8]) == 8165);
+       assert(ticket(old)==2935&&score(old)==9459&&score(key)==9634&&ticket(heap.data[0])==4524);
        std::cout<<"A2 replacement "<<heap.replaced<<" in="<<i<<" out="<<ticket(old)<<" new cutoff="<<ticket(heap.data[0])<<'\n';
      }
    }
  }
  finish(heap);
- assert(last==9450&&heap.replaced==69&&ticket(heap.data[9])==2796&&ticket(heap.data[7])==9450);
+ assert(last==8165&&heap.replaced==67&&ticket(heap.data[9])==4524&&ticket(heap.data[4])==8165);
  auto g=loadGraph();
  auto r=search(g);matchPairs(r);
  int hist[5]={};
