@@ -54,7 +54,9 @@ if __name__ == "__main__":
         t = (code / "tests" / (name + ".cpp")).read_text("utf8")
         if sub == "a2":
             t = t.replace(
-                "expect(score(key) == cents,", "expect(score(key) != cents,", 1
+                "expect(ranksAhead(smallerId, largerId),",
+                "expect(!ranksAhead(smallerId, largerId),",
+                1,
             )
         else:
             t = t.replace(
@@ -149,7 +151,8 @@ if __name__ == "__main__":
     out, _ = run([app], code, (evidence / "标准输入.txt").read_bytes())
     save("新版完整输出.txt", out)
     assert out.count("降序检查通过") == 2
-    assert out.count("算法与数据结构设计") == 1 and "50344" in out and "13791 次" in out
+    assert out.count("算法与数据结构设计") == 1 and "50344" in out
+    assert re.findall(r"堆顶替换 (\d+) 次", out) == ["67", "13791"]
     a, _, _ = parse(evidence / "旧版完整输出.txt", True)
     b, s, p = parse(ev / "新版完整输出.txt")
     check_reference(b, a)

@@ -6,28 +6,28 @@
 #include <set>
 #include <utility>
 int main(){
- auto state=SEED;
- TopK heap(10);
- unsigned last=0;
- for(unsigned i=1;i<=10000;i++){
-   int count=heap.replaced;
-   auto old=heap.data.empty()?0u:heap.data[0];
-   auto key=rankKey(normalScore(state),i);
+ auto state = SEED;
+ TopK<Candidate> heap(PLACES);
+ unsigned last = 0;
+ for (unsigned i = 1; i <= PEOPLE; ++i) {
+   const Candidate student{i, normalScore(state)};
+   const int count = heap.replaced;
+   const auto cutoff = heap.data.empty() ? Candidate{} : heap.data.front();
    if (i == 8165) {
-     assert(ticket(heap.data[1]) == 4524 && ticket(heap.data[3]) == 3250);
+     assert(cutoff.id == 2935 && cutoff.scoreCents == 9459 && student.scoreCents == 9634);
+     assert(heap.data[1].id == 4524 && heap.data[3].id == 3250);
    }
-   offer(heap,key);
-   if(heap.replaced!=count){
-     last=i;
-     if(i==8165){
-       assert(ticket(heap.data[1]) == 3250 && ticket(heap.data[3]) == 679 && ticket(heap.data[8]) == 8165);
-       assert(ticket(old)==2935&&score(old)==9459&&score(key)==9634&&ticket(heap.data[0])==4524);
-       std::cout<<"A2 replacement "<<heap.replaced<<" in="<<i<<" out="<<ticket(old)<<" new cutoff="<<ticket(heap.data[0])<<'\n';
-     }
+   heap.offer(student);
+   if (heap.replaced != count) last = i;
+   if (i == 8165) {
+     assert(heap.data[1].id == 3250 && heap.data[3].id == 679 && heap.data[8].id == 8165);
+     assert(heap.data[0].id == 4524 && heap.data[0].scoreCents == 9518);
+     std::cout << "A2 replacement " << heap.replaced << " in=" << i
+               << " out=" << cutoff.id << " new cutoff=" << heap.data[0].id << '\n';
    }
  }
- finish(heap);
- assert(last==8165&&heap.replaced==67&&ticket(heap.data[9])==4524&&ticket(heap.data[4])==8165);
+ heap.finish();
+ assert(last == 8165 && heap.replaced == 67 && heap.data[9].id == 4524 && heap.data[4].id == 8165);
  auto g=loadGraph();
  auto r=search(g);matchPairs(r);
  int hist[5]={};

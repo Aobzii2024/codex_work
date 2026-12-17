@@ -31,9 +31,11 @@ int choice() {
 }
 
 // 输出本轮统计。heap 为已完成的候选，n 为处理量，elapsed 为微秒数。无返回值。
-static void summary(const TopK& heap, int n, double elapsed) {
-    // 相等的相邻项符合降序要求，只有后项更大才判错。
-    const bool descending = std::is_sorted(heap.data.rbegin(), heap.data.rend());
+template<typename T>
+static void summary(const TopK<T>& heap, int n, double elapsed) {
+    // 名单还要检查同分考号，整数序列允许相邻值相等。
+    const bool descending = std::is_sorted(heap.data.begin(), heap.data.end(),
+        [](const T& a, const T& b) { return ranksAhead(a, b); });
     std::ostringstream line;  // 在局部流内控制精度，避免影响下一项菜单
     line << "\n  已处理 " << n << " 项    保留 " << heap.data.size()
          << " 项    堆顶替换 " << heap.replaced << " 次\n"
@@ -45,23 +47,23 @@ static void summary(const TopK& heap, int n, double elapsed) {
 // 无参数、无返回值。按考号依次生成成绩，计时覆盖生成、筛选与整理。
 void contest() {
     std::cout << "\n  A2 万人选十  截断正态  种子 " << SEED << "\n"
+              << "  成绩从高到低，同分时考号小者优先。\n"
               << "  正在生成并筛选成绩，请稍候。\n" << std::flush;
-    TopK heap(PLACES);             // 前十名使用的候选堆
+    TopK<Candidate> heap(PLACES);  // 前十名使用的候选堆
     std::uint32_t state = SEED;    // 本次模拟的随机状态
     const auto start = Clock::now();  // 成绩生成之前的时刻
     for (unsigned id = 1; id <= PEOPLE; ++id) {  // id 为当前考号
-        const unsigned cents = normalScore(state);  // 单位为百分之一分
-        offer(heap, rankKey(cents, id));
+        heap.offer(Candidate{id, normalScore(state)});
     }
-    finish(heap);
+    heap.finish();
     const double elapsed = micros(start);  // 在格式化与输出前结束计时
     std::cout << "\n  名次    考号       分数\n";
     std::ostringstream row;  // 整张名单共用局部流，格式不影响别的菜单
     int place = 0;  // 已输出的名次
-    for (const Key key : heap.data) {  // key 为录取者的排名键
-        const unsigned mark = score(key);  // 成绩的整数刻度，分开打印整数和小数
+    for (const Candidate& candidate : heap.data) {
+        const unsigned mark = candidate.scoreCents;  // 分开打印整数和小数
         row << "  " << std::setw(3) << ++place << "    " << std::setfill('0')
-            << std::setw(5) << ticket(key) << "     " << std::setfill(' ')
+            << std::setw(5) << candidate.id << "     " << std::setfill(' ')
             << std::setw(3) << mark / 100 << '.' << std::setfill('0')
             << std::setw(2) << mark % 100 << std::setfill(' ') << '\n';
     }
@@ -74,7 +76,7 @@ void billion(bool showAll) {
     std::cout << "\n  A2 十亿取千    种子 " << SEED << "\n"
               << "  正在生成并筛选十亿项，请稍候。\n" << std::flush;
     const auto start = Clock::now();  // 开始生成数据
-    const TopK heap = streamTop(SEED, BILLION, KEEP);  // 已按降序整理的前千项
+    const auto heap = streamTop(SEED, BILLION, KEEP);  // 已按降序整理的前千项
     const double elapsed = micros(start);  // 仅计生成、筛选和整理
     const auto& values = heap.data;
     if (showAll) {

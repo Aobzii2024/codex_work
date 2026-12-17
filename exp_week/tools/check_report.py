@@ -1,8 +1,12 @@
 import csv
 import re
 import statistics
-import heapq
+import sys
 import zipfile
+from dataclasses import dataclass
+from textwrap import dedent
+
+from docx import Document
 
 from verify import check_reference, ev, here, parse, normal_scores
 
@@ -17,13 +21,85 @@ EDGES = [
 root = here.parent
 here = root / "build"
 materials = root / "materials"
-report = here / "02-实验报告.docx"
+# 直接核对交付的 Word 可运行 python tools/check_report.py --code-only。
+code_only = sys.argv[1:] == ["--code-only"]
+report = (root / "report" if code_only else here) / "02-实验报告.docx"
 template = materials / "03-算法与数据结构设计-报告模板.docx"
-import pymupdf as fitz
-from docx import Document
-from PIL import Image, ImageChops
 
 d = Document(report)
+
+# 仅核验第四章关键代码，逐段对照文件行号与实际 C++ 语句。
+
+fragments = []
+source_lines = 0
+for i, r in enumerate(d.paragraphs):
+    match = re.search(r"（(\w+\.(?:h|cpp)) 第 (\d+)–(\d+) 行）$", r.text)
+    if not match:
+        continue
+    name, lo, hi = match.groups()
+    src = (root / "code" / name).read_text("utf-8-sig").splitlines()
+    assert 1 <= int(lo) <= int(hi) <= len(src)
+    rows = src[int(lo)-1:int(hi)]
+    expected = dedent("\n".join(line.split("//")[0].rstrip() for line in rows))
+    assert d.paragraphs[i+1].text == expected, r.text
+    assert d.paragraphs[i+2].style.name == "Body Text", "代码后缺少说明：" + r.text
+    fragments.append(expected)
+    source_lines += len(rows)
+excerpts = "\n".join(fragments)
+for required in ("struct Candidate", "a.scoreCents > b.scoreCents", "a.id < b.id",
+                 "ranksAhead(item, data.front())", "!ranksAhead(item, data[child])",
+                 "ranksAhead(data[child], data[child + 1])", "graph.adj[v]",
+                 "mask & SPOTS", "mask & DOORS", "DOORS & ~mask", "path.pop_back()",
+                 "ALL ^ a.mask", "result.pairs.push_back"):
+    assert required in excerpts, required
+
+
+# 用有序名单独立核验每次换人，直接比较成绩和考号。
+@dataclass
+class Candidate:
+    ticket: int
+    cents: int
+
+    def __lt__(self, other):
+        if self.cents != other.cents:
+            return self.cents > other.cents
+        return self.ticket < other.ticket
+
+
+shortlist = []
+records = []
+for ticket, value in enumerate(normal_scores(), 1):
+    student = Candidate(ticket, value)
+    if len(shortlist) == 10 and not (student < shortlist[-1]):
+        continue
+    shortlist.append(student)
+    shortlist.sort()
+    if len(shortlist) > 10:
+        out = shortlist.pop()
+        records.append(
+            [
+                str(len(records) + 1),
+                f"{student.ticket:05}",
+                f"{student.cents / 100:.2f}",
+                f"{out.ticket:05}",
+                f"{shortlist[-1].ticket:05}",
+                f"{shortlist[-1].cents / 100:.2f}",
+            ]
+        )
+# 第五章以最后一次替换说明录取线的变化。
+assert len(records) == 67 and records[-2][-1] == "94.59"
+assert records[-1] == ["67", "08165", "96.34", "02935", "04524", "95.18"]
+if code_only:
+    # 直接核验 Word 中的最后一次替换示例，不依赖归档 PDF 或生成脚本。
+    assert len(fragments) == 8
+    example = next(p.text for p in d.paragraphs if "第 67 次替换" in p.text)
+    assert all(field in example for field in [*records[-1], records[-2][-1]])
+    print(f"Word 中的 {len(fragments)} 段代码共 {source_lines} 行，文件名、行号和源码一致，第 67 次替换记录正确。")
+    sys.exit(0)
+
+import pymupdf as fitz
+from PIL import Image, ImageChops
+
 ref = Document(template)
 old = Document(materials / "原始验收" / "02-实验报告.docx")
 
@@ -61,29 +137,6 @@ from docx.text.paragraph import Paragraph
 
 prompts = [Paragraph(n, ref).text for n in list(ref._element.body)[215:246]]
 assert "\n".join(prompts) in text, "学校模板第七章提示文字不完整"
-# 仅核验第四章关键代码，逐段对照文件行号与实际 C++ 语句。
-from textwrap import dedent
-
-fragments = []
-source_lines = 0
-for i, r in enumerate(d.paragraphs):
-    match = re.search(r"（(\w+\.(?:h|cpp)) 第 (\d+)–(\d+) 行）$", r.text)
-    if not match:
-        continue
-    name, lo, hi = match.groups()
-    src = (root / "code" / name).read_text("utf-8-sig").splitlines()
-    assert 1 <= int(lo) <= int(hi) <= len(src)
-    rows = src[int(lo)-1:int(hi)]
-    expected = dedent("\n".join(line.split("//")[0].rstrip() for line in rows))
-    assert d.paragraphs[i+1].text == expected, r.text
-    assert d.paragraphs[i+2].style.name == "Body Text", "代码后缺少说明：" + r.text
-    fragments.append(expected)
-    source_lines += len(rows)
-excerpts = "\n".join(fragments)
-for required in ("rankKey(", "build(heap.data)", "key <= data[child]", "graph.adj[v]",
-                 "mask & SPOTS", "mask & DOORS", "DOORS & ~mask", "path.pop_back()",
-                 "ALL ^ a.mask", "result.pairs.push_back"):
-    assert required in excerpts, required
 
 
 def read(n):
@@ -196,28 +249,7 @@ check_reference(cur, expected)
 assert sorted(EDGES) == sorted(
     (i, j) for i in cur["adj"] for j in cur["adj"][i] if i < j
 )
-heap = []
-records = []
-for ticket, value in enumerate(normal_scores(), 1):
-    key = (value, -ticket)
-    if len(heap) < 10:
-        heapq.heappush(heap, key)
-    elif key > heap[0]:
-        out = heapq.heapreplace(heap, key)
-        records.append(
-            [
-                str(len(records) + 1),
-                f"{ticket:05}",
-                f"{key[0] / 100:.2f}",
-                f"{-out[1]:05}",
-                f"{-heap[0][1]:05}",
-                f"{heap[0][0] / 100:.2f}",
-            ]
-        )
-# 第五章以最后一次替换说明录取线的变化。
-assert len(records) == 67 and records[-2][-1] == "94.59"
-assert records[-1] == ["67", "08165", "96.34", "02935", "04524", "95.18"]
-assert [(f"{-j:05}", f"{v / 100:.2f}") for v, j in sorted(heap, reverse=True)] == [
+assert [(f"{c.ticket:05}", f"{c.cents / 100:.2f}") for c in shortlist] == [
     row[1:] for row in cur["top"]
 ]
 assert [
@@ -239,4 +271,4 @@ end = next(i for i, page in enumerate(pages) if chapters[4] in page)
 assert all("第" in page and "行）" in page for page in pages[begin:end])
 for snippet in fragments:
     assert any(re.sub(r"\s+", "", snippet) in page for page in pages[begin:end]), snippet
-print("模板八章、原图边、替换记录、排名键、截图及关键代码通过。", len(fragments), "段")
+print("模板八章、原图边、替换记录、考生比较规则、截图及关键代码通过。", len(fragments), "段")
