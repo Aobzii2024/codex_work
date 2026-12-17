@@ -14,10 +14,14 @@ static void printLegend() {
     std::cout << '\n';
 }
 
-// 每站之间留一个空格，避免把 10、11、12 当成两站。
-static std::string route(const Path& path) {
+// 保留开头的空格，站点之间用指定字符分隔。
+static std::string route(const Path& path, char separator = ' ') {
     std::ostringstream out;
-    for (int node : path.nodes) out << ' ' << node;
+    char delimiter = ' ';
+    for (int node : path.nodes) {
+        out << delimiter << node;
+        delimiter = separator;
+    }
     return out.str();
 }
 
@@ -41,7 +45,7 @@ void showSingles() {
         std::cout << "  路线 " << std::setw(2) << i + 1 << " |";
         const bool nextColumn = i % 2 == 0 && i + 1 < result.singles.size();
         std::cout << std::left << std::setw(nextColumn ? 31 : 0)
-                  << route(result.singles[i]) << std::right;
+                  << route(result.singles[i], '-') << std::right;
         if (!nextColumn) std::cout << '\n';
     }
     if (result.singles.empty()) std::cout << "  无可行的单次路线。\n";

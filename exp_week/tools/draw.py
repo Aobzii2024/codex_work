@@ -1,4 +1,3 @@
-import csv
 import json
 import math
 from io import BytesIO
@@ -303,32 +302,6 @@ def ranking():
     end("ranking")
 
 
-def cutoffs():
-    rows = list(csv.DictReader((ev / "成绩分布对照.csv").read_text("utf8").splitlines()))
-    start(880, 334)
-    t(12, 14, "第十名成绩（分）", 19, "s", 1)
-    minimum = min(int(r["cutoff_cents"]) for r in rows) // 100
-    scale = 215 / (100 - minimum)
-    for score in range(minimum, 101):
-        y = 55 + (100 - score) * scale
-        line((66, y), (735, y), arr=0, stroke=1, gray=0.82)
-        t(51, y, str(score), 19, "t", 2, ink)
-    for i in range(20):
-        t(76 + i * 34, 299, str(i + 1), 19, "t", col=ink)
-    t(752, 299, "轮次", 19, "s", 1, ink)
-    for key, label, color in [("original", "随机取余", blue), ("normal", "截断正态", teal)]:
-        pts = [(76 + (int(r["round"]) - 1)*34,
-                55 + (100 - int(r["cutoff_cents"])/100)*scale)
-               for r in rows if r["distribution"] == key]
-        line(*pts, arr=0, stroke=2.3, gray=color, dash=key == "normal")
-        c.setStrokeColor(HexColor(color))
-        c.setFillColor(HexColor(color if key == "original" else "#FFFFFF"))
-        for x, y in pts:
-            c.circle(x, y, 4.6, fill=1)
-        t(752, pts[-1][1], label, 21, "h", 1, color)
-    end("cutoffs")
-
-
 def pair_times():
     data = json.loads((here.parent / "stats.json").read_text("utf8"))
     start(880, 315)
@@ -358,5 +331,4 @@ def pair_times():
 
 
 ranking()
-cutoffs()
 pair_times()

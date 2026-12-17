@@ -60,11 +60,11 @@ def parse(filename, old=False):
         # 单次每行最多两条，两次用加号分隔同组的两趟。两个菜单各有一份编号表。
         legend = re.findall(r"(\d+) (" + "|".join(names) + r")(?=  |\n)", s)
         assert legend == [(str(i), name) for i, name in enumerate(names)] * 2
-        routes = re.findall(r"路线 +(\d+) \| ([0-9 ]+)", s)
+        routes = re.findall(r"路线 +(\d+) \| (\d+(?:-\d+)+)(?= +路线|[ \t]*$)", s, re.M)
         plans = re.findall(r"方案 +(\d+) \| ([0-9 ]+)\+ ([0-9 ]+)", s)
         assert [int(r[0]) for r in routes] == list(range(1, 46))
         assert [int(r[0]) for r in plans] == list(range(1, 11))
-        single = [tuple(map(int, x.split())) for _, x in routes]
+        single = [tuple(map(int, x.split("-"))) for _, x in routes]
         pair = [(tuple(map(int, x.split())), tuple(map(int, y.split()))) for _, x, y in plans]
     else:
         single = [path(x) for x in re.findall(r"(?m)^\s*路线\s*\d+\s+([^\n]+)$", s)]
