@@ -32,7 +32,11 @@ def cells(d, n):
     return [[c.text for c in r.cells] for r in d.tables[n].rows]
 
 
-assert cells(d, 0) == cells(old, 0) and cells(d, 1) == cells(ref, 1)
+# 新稿封面使用班级编号，按程序标题栏独立核对，其他字段与原稿一致。
+expected_cover = cells(old, 0)
+header = (ev / "截图完整输出.txt").read_text("utf-8-sig").strip().splitlines()[0]
+expected_cover[2][1] = header.split("/", 1)[1].split()[0]
+assert cells(d, 0) == expected_cover and cells(d, 1) == cells(ref, 1)
 assert (
     ImageChops.difference(
         Image.open(here / "score.png"), Image.open(here / "final/02.png")
@@ -210,7 +214,9 @@ for ticket, value in enumerate(normal_scores(), 1):
                 f"{heap[0][0] / 100:.2f}",
             ]
         )
-assert len(records) == 67 and records[-1][1] == "08165"
+# 第五章以最后一次替换说明录取线的变化。
+assert len(records) == 67 and records[-2][-1] == "94.59"
+assert records[-1] == ["67", "08165", "96.34", "02935", "04524", "95.18"]
 assert [(f"{-j:05}", f"{v / 100:.2f}") for v, j in sorted(heap, reverse=True)] == [
     row[1:] for row in cur["top"]
 ]
