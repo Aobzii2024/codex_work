@@ -41,22 +41,39 @@ def parse(filename, old=False):
         ranked = sorted(enumerate(normal_scores(), 1), key=lambda x: (-x[1], x[0]))
         assert top == [(str(i), f"{n:05}", f"{v/100:.2f}")
                        for i, (n, v) in enumerate(ranked[:10], 1)]
-    largest = []
-    for i, chunk in re.findall(r"(?m)^[ \t]*(\d+)\s*\|([ \d]+)$", s):
-        assert int(i) == len(largest) + 1
-        largest.extend(map(int, chunk.split()))
-    assert (
-        len(largest) == 1000
-        and sorted(largest, reverse=True) == largest
-        and largest[-1] == 1073740819
-    )
-    single = [path(x) for x in re.findall(r"(?m)^\s*路线\s*\d+\s+([^\n]+)$", s)]
-    pair = [
-        (path(x), path(y))
-        for x, y in re.findall(
-            r"(?m)^\s*方案\s*\d+\s+第一次\s+([^\n]+)\n\s*第二次\s+([^\n]+)$", s
-        )
-    ]
+    if old:
+        largest = []
+        for i, chunk in re.findall(r"(?m)^[ \t]*(\d+)\s*\|([ \d]+)$", s):
+            assert int(i) == len(largest) + 1
+            largest.extend(map(int, chunk.split()))
+        assert len(largest) == 1000 and sorted(largest, reverse=True) == largest
+        assert largest[-1] == 1073740819
+    else:
+        # 菜单只显示六项。其余 994 项由 test_a2 的 regression 逐项核对。
+        ends = re.findall(r"(?m)^ *(前三项|末三项) +(\d+) +(\d+) +(\d+) *$", s)
+        assert [r[0] for r in ends] == ["前三项", "末三项"]
+        largest = [int(n) for row in ends for n in row[1:]]
+        assert len(re.findall(r"\b107374\d{4}\b", s)) == 6
+        assert "已处理 1000000000 项" in s and "保留 1000 项" in s
+        assert s.count("降序检查通过") == 2
+    if "路线  1 |" in s:
+        # 单次每行最多两条，两次用加号分隔同组的两趟。两个菜单各有一份编号表。
+        legend = re.findall(r"(\d+) (" + "|".join(names) + r")(?=  |\n)", s)
+        assert legend == [(str(i), name) for i, name in enumerate(names)] * 2
+        routes = re.findall(r"路线 +(\d+) \| ([0-9 ]+)", s)
+        plans = re.findall(r"方案 +(\d+) \| ([0-9 ]+)\+ ([0-9 ]+)", s)
+        assert [int(r[0]) for r in routes] == list(range(1, 46))
+        assert [int(r[0]) for r in plans] == list(range(1, 11))
+        single = [tuple(map(int, x.split())) for _, x in routes]
+        pair = [(tuple(map(int, x.split())), tuple(map(int, y.split()))) for _, x, y in plans]
+    else:
+        single = [path(x) for x in re.findall(r"(?m)^\s*路线\s*\d+\s+([^\n]+)$", s)]
+        pair = [
+            (path(x), path(y))
+            for x, y in re.findall(
+                r"(?m)^\s*方案\s*\d+\s+第一次\s+([^\n]+)\n\s*第二次\s+([^\n]+)$", s
+            )
+        ]
     adj = {}
     for i, d, v, near in re.findall(
         r"(?m)^[ \t]*(\d+)\s+度\s*(\d+)\s+(\S+)\s*/([^\n]+)$", s
@@ -96,17 +113,24 @@ def parse(filename, old=False):
     return dict(top=top, largest=largest, singles=ns, pairs=np, adj=adj), single, pair
 
 
+def check_reference(current, reference):
+    for k in ("singles", "pairs", "adj"):
+        assert current[k] == reference[k], k
+    numbers = reference["largest"]
+    assert current["largest"] == numbers[:3] + numbers[-3:]
+
+
 if __name__ == "__main__":
-    old, _, _ = parse(ev / "旧版完整输出.txt", True)
-    if len(sys.argv) == 1:
-        assert json.loads(
-            (ev / "旧版规范化基准.json").read_text("utf-8-sig")
-        ) == json.loads(json.dumps(old))
+    ref = json.loads((ev / "旧版规范化基准.json").read_text("utf-8-sig"))
+    original = ev / "旧版完整输出.txt"
+    if len(sys.argv) == 1 and original.exists():
+        old, _, _ = parse(original, True)
+        assert json.loads(json.dumps(old)) == ref
     else:
-        cur, s, p = parse(sys.argv[1])
-        for k in cur.keys() - {"top"}:
-            assert cur[k] == old[k], k
-        print("正态名单与独立排序一致，千项和校园结果与旧版一致")
+        cur, s, p = parse(sys.argv[1] if len(sys.argv) > 1 else ev / "截图完整输出.txt")
+        # 交付包只带规范化基准，统一为 JSON 的数组和字符串键再比较。
+        check_reference(json.loads(json.dumps(cur)), ref)
+        print("正态名单与独立排序一致，首尾六项和校园结果与旧版一致")
         print(
             "示例序号",
             s.index((0, 4, 5, 6, 7, 9, 10, 8, 11, 12, 1)) + 1,

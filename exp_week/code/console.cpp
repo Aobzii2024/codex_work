@@ -43,7 +43,7 @@ static void summary(const TopK& heap, int n, double elapsed) {
 
 // 无参数、无返回值。按考号依次生成成绩，计时覆盖生成、筛选与整理。
 void contest() {
-    std::cout << "\n  A2 万人选十  截断正态  种子 " << SEED << "    正在计算，请稍候……\n" << std::flush;
+    std::cout << "\n  A2 万人选十  截断正态  种子 " << SEED << "\n" << std::flush;
     TopK heap(PLACES);             // 前十名使用的候选堆
     std::uint32_t state = SEED;    // 本次模拟的随机状态
     const auto start = Clock::now();  // 成绩生成之前的时刻
@@ -53,7 +53,7 @@ void contest() {
     }
     finish(heap);
     const double elapsed = micros(start);  // 在格式化与输出前结束计时
-    std::cout << "\n  名次    考号       分数      同分按考号升序\n";
+    std::cout << "\n  名次    考号       分数\n";
     std::ostringstream row;  // 整张名单共用局部流，格式不影响别的菜单
     int place = 0;  // 已输出的名次
     for (const Key key : heap.data) {  // key 为录取者的排名键
@@ -67,16 +67,15 @@ void contest() {
     summary(heap, PEOPLE, elapsed);
 }
 
-// 无参数、无返回值。每行五项，行首标明首项名次，重复值按重数显示。
+// 无参数、无返回值。仍然计算全部名次，只显示前千项的两端。
 void billion() {
-    std::cout << "\n  A2 十亿取千    种子 " << SEED << "    正在计算，请稍候……\n" << std::flush;
+    std::cout << "\n  A2 十亿取千    种子 " << SEED << "\n" << std::flush;
     const auto start = Clock::now();  // 开始生成数据
     const TopK heap = streamTop(SEED, BILLION, KEEP);  // 已按降序整理的前千项
     const double elapsed = micros(start);  // 仅计生成、筛选和整理
-    for (std::size_t i = 0; i < heap.data.size(); ++i) {  // i 为候选下标
-        if (i % 5 == 0) std::cout << "  " << std::setw(4) << i + 1 << " |";
-        std::cout << ' ' << heap.data[i];
-        if (i % 5 == 4 || i + 1 == heap.data.size()) std::cout << '\n';
-    }
+    const auto& values = heap.data;
+    std::cout << "\n  前三项    " << values[0] << "  " << values[1] << "  " << values[2]
+              << "\n  末三项    " << values[KEEP - 3] << "  " << values[KEEP - 2]
+              << "  " << values[KEEP - 1] << '\n';
     summary(heap, BILLION, elapsed);
 }

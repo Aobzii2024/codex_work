@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
-#include <iomanip>
+#include <array>
 #include <iostream>
 #include <string>
 #include <stdexcept>
@@ -178,60 +178,36 @@ static Result checkGraph(const Graph& g, std::size_t s, std::size_t p) {
     result.pairs.clear();            // 清空上一轮方案并保留容量
     result.comparisons = 0u;         // 每轮比较次数重新计数
 
-    for (const Path& first : result.northPaths) { // first：含北门候选
-        bool firstVisited[NODES] = {};             // 第一趟的普通访问数组
-        for (int node : first.nodes) {             // node：第一趟顶点
-            firstVisited[node] = true;
-        }
-
-        for (const Path& second : result.otherPaths) { // second：不含北门候选
+    for (const Path& first : result.northPaths) {
+        std::array<bool, NODES> marked{};  // 第一趟的标记可复用
+        for (int node : first.nodes) marked[node] = true;
+        for (const Path& second : result.otherPaths) {
             ++result.comparisons;
-            bool visited[NODES];                   // 当前组合的访问数组
-            for (int node = NORTH; node < NODES; ++node) { // node：复制下标
-                visited[node] = firstVisited[node];
-            }
-
-            bool valid = true; // 第二趟是否与第一趟无重叠
-            for (int node : second.nodes) { // node：第二趟顶点
-                if (visited[node]) {
-                    valid = false;
+            auto seen = marked;  // 每一对都从第一趟重新开始
+            bool overlap = false;
+            for (int node : second.nodes) {
+                if (seen[node]) {
+                    overlap = true;
                     break;
                 }
-                visited[node] = true;
+                seen[node] = true;
             }
-            if (valid) {
-                for (int node = NORTH; node < NODES; ++node) { // node：覆盖检查下标
-                    if (!visited[node]) {
-                        valid = false;
-                        break;
-                    }
-                }
-            }
-            if (valid) {
-                result.pairs.push_back(TourPair{first, second});
-            }
+            if (!overlap && std::find(seen.begin(), seen.end(), false) == seen.end())
+                result.pairs.push_back({first, second});
         }
     }
 }
 
-// 读取配对结果并生成轻量校验值，用于计时中的统一消费而不做正确性验证。
-// 参数 result 为当轮配对输出；返回由比较数、方案数及全部方案数据组成的值。
+// 两种方法都读取完整结果，防止计时循环被优化掉。逐条核对放在计时区外。
 static std::uint64_t consumePairResult(const Result& result) {
-    // 累积比较次数、匹配数量和每条路线的节点顺序，供计时循环消费。
-    std::uint64_t signature = static_cast<std::uint64_t>(result.comparisons) ^
-                              static_cast<std::uint64_t>(result.pairs.size());
-    for (const TourPair& pair : result.pairs) { // pair：当前已配对方案
-        signature *= 1099511628211ULL;
-        signature ^= static_cast<std::uint64_t>(pair.first.mask);
-        signature ^= static_cast<std::uint64_t>(pair.second.mask) << 16u;
-        for (int node : pair.first.nodes) { // node：第一趟节点
-            signature = signature * 33u + static_cast<std::uint64_t>(node) + 1u;
-        }
-        for (int node : pair.second.nodes) { // node：第二趟节点
-            signature = signature * 33u + static_cast<std::uint64_t>(node) + 1u;
+    std::uint64_t value = result.comparisons;
+    for (const auto& pair : result.pairs) {
+        for (const auto* path : {&pair.first, &pair.second}) {
+            value ^= path->mask;
+            for (int node : path->nodes) value = value * 33u + static_cast<unsigned>(node);
         }
     }
-    return signature;
+    return value;
 }
 
 // 调用一种配对实现指定轮数并返回总微秒数；计时包含配对与统一结果消费。

@@ -23,7 +23,7 @@ static_assert(PEOPLE <= static_cast<int>(ID_MASK), "考生考号超出排名键�
 
 // 功能：将百分之一分成绩和考号编码成一个可直接比较大小的排名键。
 // 参数：cents 为 0 至 10000 的成绩整数档；id 为 1 至 10000 的考号。
-// 返回：高 16 位为成绩、低 16 位为反向考号的键；同分时考号越小，返回键越大。
+// 返回一个 32 位键，高 16 位存放成绩，低 16 位存放反向考号。
 inline Key rankKey(unsigned cents, unsigned id) {
     return (static_cast<Key>(cents) << ID_BITS) | (ID_MASK - static_cast<Key>(id));
 }

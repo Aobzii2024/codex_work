@@ -4,7 +4,7 @@ import statistics
 import heapq
 import zipfile
 
-from verify import ev, here, parse, normal_scores
+from verify import check_reference, ev, here, parse, normal_scores
 
 # 人工读取任务书原图，按小编号端点分组。正式算法以外的独立输入。
 EDGES = [
@@ -104,11 +104,11 @@ for i, ((series, n, k), rows) in enumerate(g.items()):
         statistics.mean(x) / statistics.mean(y),
     ]
     rep = next(r["replaced"] for r in rows if r["algorithm"] == "heap")
-    assert cells(d, 4)[i + 1] == [
+    assert cells(d, 3)[i + 1] == [
         "K" if series == "fixed_k" else "N",
         str(n // 10000),
         str(k),
-        *[f"{s:.2f}" for s in v],
+        *[f"{v[j]:.2f}" for j in (0, 2, 3)],
         rep,
     ]
 for i, kind in enumerate(["bool_array_total_us", "mask_total_us"]):
@@ -136,7 +136,14 @@ for heading in d.paragraphs:
         label = re.sub(r"\s+", "", heading.text)
         assert label in flat, label
 assert all(len(page.get_text().strip()) > 200 for page in pdf)
-assert len(d.tables) == 7  # 封面、评分页、五张正文表
+chapter5 = text.split("五、测试数据及其结果分析")[1].split("六、课题完成")[0]
+assert not any(x in chapter5 for x in ("测试环境", "Windows", "Linux", "封路", "非法输入"))
+assert [x for x in chapter5.splitlines() if x.startswith("（")] == [
+    "（1）基本题　从一万名考生中录取十人", "（2）扩展题　从十亿个整数中选出最大的千项",
+    "（3）全量排序与小根堆的运行时间", "（4）随机取余与截断正态分布对录取结果的影响",
+    "（1）基本题　单次游览", "（2）扩展题　两次游览", "（3）布尔数组与位掩码的配对时间",
+]
+assert len(d.tables) == 5  # 封面、评分页、三张正文表
 scores = read("成绩分布对照.csv")
 assert len(scores) == 40
 for i, kind in enumerate(("original", "normal"), 1):
@@ -144,8 +151,10 @@ for i, kind in enumerate(("original", "normal"), 1):
     assert [int(v["seed"]) for v in sample] == list(range(42, 62))
     assert all(v["verified"] == "1" for v in sample)
     vals = [statistics.median(float(v[k]) for v in sample)
-            for k in ("generate_us", "select_us", "replaced")]
-    assert cells(d, 5)[i][1:] == [f"{vals[0]:.2f}", f"{vals[1]:.2f}", f"{vals[2]:g}"]
+            for k in ("generate_us", "select_us", "replaced", "high_count", "cutoff_cents")]
+    assert cells(d, 4)[i][1:] == [
+        f"{vals[3]:g}", f"{vals[4]/100:.2f}", f"{vals[2]:g}", f"{vals[0]:.2f}", f"{vals[1]:.2f}"
+    ]
 # 逐个种子重放两种成绩流，独立检查替换次数，避免把两组原始记录对调。
 for row in scores:
     seed = int(row["seed"])
@@ -166,16 +175,18 @@ for row in scores:
             heapq.heapreplace(candidates, key)
             replaced += 1
     assert replaced == int(row["replaced"]), row
+    assert sum(v >= 9500 for v in values) == int(row["high_count"]), row
+    assert candidates[0][0] == int(row["cutoff_cents"]), row
 with zipfile.ZipFile(report) as archive:
     media = {archive.read(name) for name in archive.namelist() if name.startswith("word/media/")}
 shots = list((ev / "报告截图").glob("*.png"))
-assert len(shots) == 5
+assert {shot.stem for shot in shots} == {"rank", "billion", "single", "pairs"}
 for shot in shots:
     assert shot.read_bytes() in media, shot
     with Image.open(shot) as im:
-        assert max(im.convert("RGB").getpixel((0, 0))) < 80, shot
+        assert im.convert("RGB").getpixel((0, 0)) == (45, 43, 43), shot
 assert len(fitz.open(here / "04-导读与验收讲解.pdf")) == 9
-assert len(d.inline_shapes) == 16
+assert len(d.inline_shapes) == 13
 # 题图必须按原比例完整落在正文第 1 页，下一章从第 2 页开始。
 campus_map = materials / "仙林校区地图与道路图.png"
 assert campus_map.read_bytes() in media
@@ -209,7 +220,8 @@ for item in (ev / "原件SHA256.txt").read_text("utf-8-sig").splitlines():
 cur, S, P = parse(ev / "新版完整输出.txt")
 expected, _, _ = parse(ev / "旧版完整输出.txt", True)
 archived, _, _ = parse(ev / "截图完整输出.txt")
-assert cur == archived and all(cur[k] == expected[k] for k in cur.keys() - {"top"})
+assert cur == archived
+check_reference(cur, expected)
 assert sorted(EDGES) == sorted(
     (i, j) for i in cur["adj"] for j in cur["adj"][i] if i < j
 )
@@ -231,7 +243,7 @@ for ticket, value in enumerate(normal_scores(), 1):
                 f"{heap[0][0] / 100:.2f}",
             ]
         )
-assert records[-3:] == cells(d, 3)[1:]
+assert len(records) == 67 and records[-1][1] == "08165"
 assert [(f"{-j:05}", f"{v / 100:.2f}") for v, j in sorted(heap, reverse=True)] == [
     row[1:] for row in cur["top"]
 ]

@@ -113,7 +113,7 @@ print(*res, stats, ar, ma, sep="\n")
 if sys.argv[1:] == ["--run"]:
     output = ev
 with (output / "实验汇总.csv").open("w", encoding="utf-8-sig", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     w.writerow(
         [
             "系列",
@@ -143,7 +143,7 @@ for index, row in enumerate(rows):
 for kind in ("original", "normal"):
     group = [row for row in rows if row["distribution"] == kind]
     dist[kind] = [st.median(float(row[k]) for row in group)
-                  for k in ("generate_us", "select_us", "replaced")]
+                  for k in ("generate_us", "select_us", "replaced", "high_count", "cutoff_cents")]
 data = dict(a=res, b=stats, ar=ar, ma=ma, dist=dist)
 if sys.argv[1:] != ["--run"]:
     # 菜单耗时与正文截图取自同一轮交互，独立基准只用于算法对照。

@@ -1,41 +1,71 @@
+import codecs
+import os
 import queue
+import shutil
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from winpty import Backend, PtyProcess
+
 
 here = Path(__file__).resolve().parent
 screens = here.parent / "build" / "报告截图"
 screens.mkdir(parents=True, exist_ok=True)
 x = here / "terminal" / "node_modules" / "@xterm" / "xterm"
-app = here.parent / "code" / "exp.exe"
+windows = sys.platform == "win32"
+app = here.parent / ("code/exp.exe" if windows else "build/exp")
+
+
+def terminal(rows, cols):
+    if windows:
+        from winpty import Backend, PtyProcess
+        proc = PtyProcess.spawn(
+            [str(app)], cwd=str(app.parent), dimensions=(rows, cols), backend=Backend.ConPTY
+        )
+        return proc.read, proc.write, proc.close
+
+    import pty
+    import termios
+    master, slave = pty.openpty()
+    termios.tcsetwinsize(slave, (rows, cols))
+    proc = subprocess.Popen([app], stdin=slave, stdout=slave, stderr=slave)
+    os.close(slave)
+    decoder = codecs.getincrementaldecoder("utf-8")()
+
+    def read(size):
+        return decoder.decode(os.read(master, size))
+
+    def close():
+        os.close(master)
+        proc.wait(timeout=5)
+
+    return read, lambda s: os.write(master, s.encode("utf8")), close
 
 
 def capture(browser, name, keys, cols):
-    rows = 80
+    rows = 60
     page = browser.new_page(
-        viewport={"width": 1900, "height": 2350}, device_scale_factor=2
+        viewport={"width": 1900, "height": rows * 26 + 100}, device_scale_factor=2
     )
     page.set_content(
-        '<style>body{margin:0;background:#101a28}#app{padding:24px;display:inline-block;background:#101a28}.xterm .scrollbar{display:none!important}.xterm-viewport{overflow:hidden!important}</style><div id="app"></div>'
+        '<style>body{margin:0;background:#2D2B2B}#app{padding:24px;display:inline-block;background:#2D2B2B}.xterm .scrollbar{display:none!important}.xterm-viewport{overflow:hidden!important}</style><div id="app"></div>'
     )
     page.add_style_tag(path=x / "css" / "xterm.css")
     page.add_script_tag(path=x / "lib" / "xterm.js")
     page.evaluate(
-        """([cols,rows])=>{window.t=new Terminal({cols,rows,fontSize:20,fontFamily:'Consolas, Microsoft YaHei, monospace',lineHeight:1.12,theme:{background:'#101a28',foreground:'#f0f5fc'},scrollback:600,cursorInactiveStyle:'none'});t.open(document.getElementById('app'));}""",
+        """([cols,rows])=>{window.t=new Terminal({cols,rows,fontSize:20,fontFamily:'Consolas, DejaVu Sans Mono, Noto Sans Mono CJK SC, Microsoft YaHei, monospace',lineHeight:1.12,theme:{background:'#2D2B2B',foreground:'#f0f5fc'},scrollback:600,cursorInactiveStyle:'none'});t.open(document.getElementById('app'));}""",
         [cols, rows],
     )
-    proc = PtyProcess.spawn(
-        [str(app)], cwd=str(app.parent), dimensions=(rows, cols), backend=Backend.ConPTY
-    )
+    read_part, send, close = terminal(rows, cols)
     q = queue.Queue()
 
     def read():
         while True:
             try:
-                part = proc.read(8192)
+                part = read_part(8192)
             except (EOFError, OSError):
                 break
             if not part:
@@ -53,7 +83,7 @@ def capture(browser, name, keys, cols):
             except queue.Empty:
                 pass
             if "\x1b[6n" in buf and not "请输入" in buf:
-                proc.write("\x1b[1;1R")
+                send("\x1b[1;1R")
                 buf = buf.replace("\x1b[6n", "")
         if mark not in buf:
             raise ValueError((mark, repr(buf[:480]), repr(buf[-150:])))
@@ -63,7 +93,7 @@ def capture(browser, name, keys, cols):
     try:
         for key in [*keys, "0"]:
             wait("至 5 >")
-            proc.write(key + "\r")
+            send(key + "\r")
         wait("已退出。")
         page.wait_for_timeout(150)
         lines = page.evaluate(
@@ -78,64 +108,45 @@ def capture(browser, name, keys, cols):
         assert "指导教师" in session and "请输入 0 至 5 > 0" in session
         (screens / (name + ".txt")).write_text(session, encoding="utf8")
 
-        # 只折叠长列表中段。输入、列名、选中的整行结果和统计都来自本轮终端。
-        def find(mark, offset=0):
-            return next(i for i in range(offset, end) if mark in lines[i])
-
-        first = find("请输入")
-        last = find("A2 竞赛录取", first)
-        excerpt = lines[first:last]
-        for start, stop, label in FOLDS[name]:
-            lo = next(i for i, v in enumerate(excerpt) if start in v)
-            hi = next(i for i, v in enumerate(excerpt) if stop in v)
-            assert lo < hi
-            excerpt[lo:hi] = ["  \x1b[38;5;110m…  " + label + "  …\x1b[0m"]
-        while not excerpt[-1]:
-            excerpt.pop()
+        # 从首次显示菜单到本轮统计结束，去掉之后重复出现的菜单。
+        if name == "graph":
+            return
+        prompt = next(i for i, line in enumerate(lines) if "请输入" in line)
+        first = next(i for i, line in enumerate(lines) if "算法与数据结构设计" in line)
+        last = next(i for i in range(prompt, end) if "A2 竞赛录取" in lines[i])
+        assert first < prompt < last and keys[0] in lines[prompt].split(">")[-1]
+        block = lines[first:last]
+        while not block[-1]:
+            block.pop()
         page.evaluate("""s=>new Promise(ok=>{
             t.reset(); t.write(s,()=>requestAnimationFrame(()=>requestAnimationFrame(ok)))
-        })""", "\r\n".join(excerpt))
+        })""", "\r\n".join(block))
         box = page.locator(".xterm-screen").bounding_box()
         width = max(page.evaluate("""n => Array.from({length:n},(_,i)=>{
             let row=t.buffer.active.getLine(i), col=row.length;
             while (col && !row.getCell(col-1).getChars() && row.getCell(col-1).getWidth()) col--;
             return col;
-        })""", len(excerpt)))
+        })""", len(block)))
         clip = dict(x=box["x"]-14, y=box["y"]-16, width=(width+2)*box["width"]/cols+28,
-                    height=len(excerpt)*box["height"]/rows+32)
+                    height=len(block)*box["height"]/rows+32)
         page.screenshot(path=screens / (name + ".png"), clip=clip)
-        print(name, width, len(excerpt))
+        print(name, width, len(block))
     finally:
-        proc.close()
+        close()
         page.close()
 
 
-FOLDS = {
-    "rank": [],
-    "billion": [(" 11 |", " 991 |", "省略第 11 至 990 项")],
-    "single": [("路线  1 ", "路线  6 ", "省略路线 1 至 5"),
-               ("路线  7 ", "路线 45 ", "省略路线 7 至 44")],
-    "pairs": [("方案  1 ", "方案  2 ", "省略方案 1"),
-              ("方案  3 ", "方案  6 ", "省略方案 3 至 5"),
-              ("方案  7 ", "方案  9 ", "省略方案 7、8"),
-              ("方案 10 ", "  两次 10 组", "省略方案 10")],
-    "input": [("  1  度", " 12  度", "省略顶点 1 至 11")],
-}
-
-
+menus = {"rank": "1", "billion": "2", "single": "3", "pairs": "4", "graph": "5"}
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="msedge", headless=True)
+    browser = (pw.chromium.launch(channel="msedge", headless=True) if windows else
+               pw.chromium.launch(executable_path=shutil.which("chromium"), headless=True))
     try:
-        capture(browser, "rank", ["1"], 64)
-        capture(browser, "billion", ["2"], 66)
-        capture(browser, "single", ["3"], 128)
-        capture(browser, "pairs", ["4"], 104)
-        capture(browser, "input", ["1x", "6", "5"], 64)
+        for name, key in menus.items():
+            capture(browser, name, [key], 96)
     finally:
         browser.close()
 
-# 原文与节选配套保存，供逐项核对。顺序与菜单 1 至 5 一致。
 (screens / "截图完整输出.txt").write_text(
-    "".join((screens / f"{name}.txt").read_text("utf8") for name in FOLDS),
+    "".join((screens / f"{name}.txt").read_text("utf8") for name in menus),
     encoding="utf8",
 )

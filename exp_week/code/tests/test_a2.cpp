@@ -336,6 +336,8 @@ static void compareScores(Key seed, bool normal, int round, int position) {
         if (score(a) != score(b)) return score(a) > score(b);
         return ticket(a) < ticket(b);
     });
+    // 计时结束后统计高分人数，保留第十名作为本轮录取线。
+    const auto high = std::count_if(keys.begin(), keys.end(), [](Key x) { return score(x) >= 9500; });
     keys.resize(PLACES);
     expect(heap.data == keys, "分布实验前十名不符");
     if (normal && seed == SEED)
@@ -345,14 +347,15 @@ static void compareScores(Key seed, bool normal, int round, int position) {
     using Us = std::chrono::duration<double, std::micro>;  // 统一用微秒
     std::cout << round << ',' << seed << ',' << position << ','
               << (normal ? "normal" : "original") << ',' << Us(split - begin).count()
-              << ',' << Us(end - split).count() << ',' << heap.replaced << ",1\n";
+              << ',' << Us(end - split).count() << ',' << heap.replaced
+              << ',' << high << ',' << score(keys.back()) << ",1\n";
 }
 
 // 默认执行原有测试，--scores 单独输出两种成绩分布的对照记录。
 int main(int argc, char* argv[]) {
     try {
         if (argc == 2 && std::string(argv[1]) == "--scores") {
-            std::cout << "round,seed,position,distribution,generate_us,select_us,replaced,verified\n"
+            std::cout << "round,seed,position,distribution,generate_us,select_us,replaced,high_count,cutoff_cents,verified\n"
                       << std::fixed << std::setprecision(3);
             for (int i = 0; i <= 20; ++i) {  // 第 0 轮预热，不写入记录
                 const Key seed = SEED + static_cast<Key>(i == 0 ? 0 : i - 1);

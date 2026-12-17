@@ -31,7 +31,7 @@ print(
 )
 for i, p in enumerate(P, 1):
     print(i, p, [sum(1 << x for x in r) for r in p])
-print("1000th frequency", D["largest"].count(D["largest"][-1]))
+print("top 3 and last 3", D["largest"])
 print("mask counts", collections.Counter(sum(1 << x for x in s) for s in S))
 g = {}
 for row in csv.DictReader((ev / "A2实验数据.csv").read_text("utf-8-sig").splitlines()):

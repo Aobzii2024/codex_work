@@ -183,7 +183,7 @@ def heap():
 def campusflow():
     start(880, 500)
     t(180, 17, "（a）从三座校门出发", 20, "h")
-    t(615, 17, "（b）一次 DFS 调用", 20, "h")
+    t(615, 17, "（b）处理当前顶点", 20, "h")
     line((356, 7), (356, 493), arr=0, gray=0.64, stroke=1)
     node(180, 65, 244, 40, "建立原图", "e")
     down(180, 85, 117)
@@ -216,50 +216,11 @@ def campusflow():
     end("bflow")
 
 
-def chart():
-    start(880, 285)
-    groups = {}
-    for r in csv.DictReader(
-        (ev / "A2实验数据.csv").read_text("utf-8-sig").splitlines()
-    ):
-        if r["n"] == "1000000" and r["k"] == "10" and r["algorithm"] == "heap":
-            groups.setdefault(r["series"], []).append(float(r["elapsed_us"]))
-    t(13, 12, "堆耗时（微秒）", 19, "s", 1)
-    peak = max(max(vals) for vals in groups.values())
-    step = max(100, math.ceil(peak / 400) * 50)
-    upper = math.ceil((peak + 10) / step) * step
-    scale = 168 / (step * 4)
-    for y in range(upper - step * 4, upper + 1, step):
-        p = 36 + (upper - y) * scale
-        t(80, p, str(y), 20, "t", 2)
-        line((93, p), (731, p), arr=0, stroke=1, gray=0.79)
-    line((93, 36), (93, 225), (732, 225), arr=0)
-    for i in range(10):
-        t(118 + i * 66, 245, str(i + 1), 21, "t")
-    t(751, 244, "轮次", 19, "s", 1)
-    for j, ys in enumerate(groups.values()):
-        pts = [(118 + i * 66, 36 + (upper - y) * scale) for i, y in enumerate(ys)]
-        color = "#007969" if j else "#1B5B9A"
-        line(*pts, arr=0, dash=bool(j), stroke=2.5, gray=color)
-        for x, y in pts:
-            c.setFillColor(HexColor("#FFFFFF" if j else color))
-            c.setStrokeColor(HexColor(color))
-            c.setLineWidth(2)
-            if j:
-                c.rect(x - 5, y - 5, 10, 10, fill=1)
-            else:
-                c.circle(x, y, 5, fill=1)
-        legend_y = 154 if j else 90
-        line((746, legend_y - 20), (848, legend_y - 20), arr=0, dash=bool(j), stroke=2.5, gray=color)
-        t(741, legend_y, "固定 N 系列" if j else "固定 K 系列", 19, "s", 1, color)
-    end("chart")
-
 
 functions()
 module()
 heap()
 campusflow()
-chart()
 
 
 def mapgraph():
@@ -342,36 +303,30 @@ def ranking():
     end("ranking")
 
 
-def replacement():
-    # probe.cpp 记录的真实下沉路径。只显示发生变化的四个槽位。
-    start(860, 178)
-    for j, (index, before, after) in enumerate([
-        (0, "02935  94.59", "04524  95.18"),
-        (1, "04524  95.18", "03250  95.41"),
-        (3, "03250  95.41", "00679  95.58"),
-        (8, "00679  95.58", "08165  96.34"),
-    ]):
-        x = 116 + 186 * j
-        t(x + 89, 17, "下标 " + str(index), 19, col=ink)
-        block(x, 40, 178, 50, sand if not j else pale, before, rust if not j else ink)
-        block(x, 115, 178, 50, mint if j == 3 else sky, after, teal if j == 3 else blue)
-        if j:
-            line((x + 40, 90), (x - 52, 114), stroke=1.8)
-    for y, label in [(65, "替换前"), (140, "替换后")]:
-        t(66, y, label, 21, col=ink)
-    end("replacement")
-
-
-def routes():
-    start(880, 120)
-    for i, seq in enumerate([(0, 4, 5, 6, 3), (0, 5, 4, 6, 3)]):
-        y = 4 + 60*i
-        t(65, y + 24, "方案 2" if not i else "方案 9", 21, col=ink)
-        for j, v in enumerate(seq):
-            fill, color = {4: (mint, teal), 5: (sky, blue)}.get(v, (pale, ink))
-            name = {0: "北门", 4: "体育场", 5: "计算机学科楼", 6: "三食堂", 3: "东门"}[v]
-            block(128 + 150*j, y, 146, 48, fill, name, color)
-    end("routes")
+def cutoffs():
+    rows = list(csv.DictReader((ev / "成绩分布对照.csv").read_text("utf8").splitlines()))
+    start(880, 334)
+    t(12, 14, "第十名成绩（分）", 19, "s", 1)
+    minimum = min(int(r["cutoff_cents"]) for r in rows) // 100
+    scale = 215 / (100 - minimum)
+    for score in range(minimum, 101):
+        y = 55 + (100 - score) * scale
+        line((66, y), (735, y), arr=0, stroke=1, gray=0.82)
+        t(51, y, str(score), 19, "t", 2, ink)
+    for i in range(20):
+        t(76 + i * 34, 299, str(i + 1), 19, "t", col=ink)
+    t(752, 299, "轮次", 19, "s", 1, ink)
+    for key, label, color in [("original", "随机取余", blue), ("normal", "截断正态", teal)]:
+        pts = [(76 + (int(r["round"]) - 1)*34,
+                55 + (100 - int(r["cutoff_cents"])/100)*scale)
+               for r in rows if r["distribution"] == key]
+        line(*pts, arr=0, stroke=2.3, gray=color, dash=key == "normal")
+        c.setStrokeColor(HexColor(color))
+        c.setFillColor(HexColor(color if key == "original" else "#FFFFFF"))
+        for x, y in pts:
+            c.circle(x, y, 4.6, fill=1)
+        t(752, pts[-1][1], label, 21, "h", 1, color)
+    end("cutoffs")
 
 
 def pair_times():
@@ -403,6 +358,5 @@ def pair_times():
 
 
 ranking()
-replacement()
-routes()
+cutoffs()
 pair_times()

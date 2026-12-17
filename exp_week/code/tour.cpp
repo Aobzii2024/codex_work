@@ -3,20 +3,28 @@
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <string>
 
-// 依行走顺序打印 path 的节点。末尾换行，无返回值。
-static void printPath(const Path& path) {
-    for (std::size_t i = 0; i < path.nodes.size(); ++i) {  // i 为当前站点位置
-        if (i != 0) std::cout << " → ";
-        std::cout << names[path.nodes[i]];
+// 两个游览菜单均先打印编号表，名称直接从原图读取。
+static void printLegend() {
+    for (int i = 0; i < NODES; ++i) {
+        std::cout << "  " << i << ' ' << names[i];
+        if (i == EAST || i == FIRST || i == OFFICE) std::cout << '\n';
     }
     std::cout << '\n';
 }
 
-// 输出搜索统计。result 为本轮结果，elapsed 为 DFS 耗时，单位微秒。无返回值。
-static void searchStats(const Result& result, double elapsed) {
+// 每站之间留一个空格，避免把 10、11、12 当成两站。
+static std::string route(const Path& path) {
+    std::ostringstream out;
+    for (int node : path.nodes) out << ' ' << node;
+    return out.str();
+}
+
+// 显示搜索耗时，单位为微秒。与配对时间分开计量。
+static void searchStats(double elapsed) {
     std::ostringstream line;  // 隔离浮点输出精度
-    line << "  DFS 调用 " << result.calls << " 次    搜索耗时 "
+    line << "  搜索耗时 "
          << std::fixed << std::setprecision(2) << elapsed << " 微秒\n";
     std::cout << line.str();
 }
@@ -28,15 +36,18 @@ void showSingles() {
     const Result result = search(graph);  // 搜索得到的完整路线与候选
     const double elapsed = micros(start);  // DFS 微秒数
     std::cout << "\n  B2 单次游览    覆盖九景点，途中可以经过其他门\n";
-    int index = 0;  // 已展示的路线数
-    for (const Path& path : result.singles) {  // path 为一条规范方向的路线
-        std::cout << "  路线 " << std::setw(2) << ++index << "   ";
-        printPath(path);
+    printLegend();
+    for (std::size_t i = 0; i < result.singles.size(); ++i) {
+        std::cout << "  路线 " << std::setw(2) << i + 1 << " |";
+        const bool nextColumn = i % 2 == 0 && i + 1 < result.singles.size();
+        std::cout << std::left << std::setw(nextColumn ? 31 : 0)
+                  << route(result.singles[i]) << std::right;
+        if (!nextColumn) std::cout << '\n';
     }
     if (result.singles.empty()) std::cout << "  无可行的单次路线。\n";
     std::cout << "\n  单次 " << result.singles.size() << " 条，正反合并，"
               << 2 * result.singles.size() << " 种有向走法。\n";
-    searchStats(result, elapsed);
+    searchStats(elapsed);
 }
 
 // 无参数、无返回值。两趟各有两个方向，交换先后不另计。
@@ -49,17 +60,17 @@ void showPairs() {
     matchPairs(result);
     const double matchUs = micros(split);  // 配对耗时，单位微秒
     std::cout << "\n  B2 两次游览    含北门的一趟列在前面\n";
-    int index = 0;  // 已展示的方案数
-    for (const TourPair& pair : result.pairs) {  // pair 为两条互补路线
-        std::cout << "  方案 " << std::setw(2) << ++index << "   第一次  ";
-        printPath(pair.first);
-        std::cout << "            第二次  ";
-        printPath(pair.second);
+    printLegend();
+    int index = 0;
+    for (const TourPair& pair : result.pairs) {
+        std::cout << "  方案 " << std::setw(2) << ++index << " |"
+                  << std::left << std::setw(16) << route(pair.first) << std::right
+                  << " +" << route(pair.second) << '\n';
     }
     if (result.pairs.empty()) std::cout << "  无可行的两次方案。\n";
     std::cout << "\n  两次 " << result.pairs.size() << " 组，正反合并，"
               << 4 * result.pairs.size() << " 种有向走法，两趟互换不另计。\n";
-    searchStats(result, searchUs);
+    searchStats(searchUs);
     std::ostringstream line;  // 在局部流中控制配对耗时精度
     line << "  候选 " << result.northPaths.size() << " × " << result.otherPaths.size()
          << "    比较 " << result.comparisons << " 次    配对耗时 "

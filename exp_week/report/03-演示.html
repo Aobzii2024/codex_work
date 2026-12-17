@@ -2189,6 +2189,14 @@
         transition-duration: 0.001ms !important;
       }
     }
+    #billionEnds { display: grid; gap: 12px; margin: 12px 0 20px; }
+    #billionEnds div { display: flex; flex-wrap: wrap; gap: 8px 18px; font-variant-numeric: tabular-nums; }
+    #billionEnds span { font-family: monospace; font-size: 15px; }
+    #billionArchive summary { cursor: pointer; padding: 10px 0; font-size: 13px; }
+    @media (max-width: 550px) {
+      #billionEnds div { display: grid; grid-template-columns: auto 1fr; }
+      #billionEnds b { grid-row: 1 / 4; }
+    }
   </style>
 </head>
 <body>
@@ -2355,7 +2363,7 @@
               </thead>
               <tbody id="topRows"></tbody>
             </table>
-            <p class="table-note" id="tieNote"></p>
+            <p class="table-note" id="heapNote"></p>
           </article>
         </aside>
       </div>
@@ -2364,7 +2372,7 @@
         <article class="card teach-card">
           <h3>排名键：一次整数比较</h3>
           <code class="formula">(成绩百分制 &lt;&lt; 16) | (65535 − 考号)</code>
-          <p>高 16 位保存成绩，低 16 位保存反向考号。整数越大优先级越高；同分时，小考号获得更大的低位。</p>
+          <p>高 16 位保存成绩，低 16 位保存反向考号。整数越大优先级越高。解码时分别取出高位和低位。</p>
           <p>例如第 1 名 <b>#06668 · 99.79</b> 的键为 <code>654,042,611</code>，第 10 名为 <code>623,832,659</code>。</p>
         </article>
         <article class="card teach-card">
@@ -2393,7 +2401,7 @@
         <div class="intro-copy">
           <span class="kicker">A2 · 扩展题 · 流式 Top-1000</span>
           <h2>十亿取千：把全量存储缩成 4 KB 窗口</h2>
-          <p class="section-lead">1,000,000,000 个 30 位整数依次到来，候选区固定保留 1,000 项；重复值不去重。下方按名次回放完整 1,000 项，可分页逐项核对。</p>
+          <p class="section-lead">1,000,000,000 个 30 位整数依次到来，候选区固定保留 1,000 项；重复值不去重。下面列出第 1～3 项和第 998～1,000 项。</p>
         </div>
         <div class="intro-badges" aria-label="关键规模">
           <span class="badge">N = 1,000,000,000</span>
@@ -2429,12 +2437,15 @@
         <article class="card result-card">
           <div class="card-head">
             <div class="card-title-wrap">
-              <h3>完整 1,000 项结果浏览器</h3>
-              <span class="card-sub">默认每页 20 项；点击任一项查看该值与重复出现的位置</span>
+              <h3>前三项与末三项</h3>
+              <span class="card-sub">从大到小排列，重复值各占一个位置</span>
             </div>
-            <span class="source-pill">回放数据来自正式程序菜单2</span>
+            <span class="source-pill">数据来自已核验的千项基准</span>
           </div>
 
+          <div id="billionEnds"></div>
+          <details id="billionArchive">
+            <summary>按名次查询基准记录</summary>
           <div class="billion-toolbar">
             <div class="toolbar-group">
               <span class="range-label" id="billionRange" aria-live="polite">第 1–20 项 / 共 1,000 项</span>
@@ -2468,6 +2479,7 @@
             </div>
             <span class="pager-text" id="billionPageLabel"></span>
           </div>
+          </details>
         </article>
 
         <aside class="side-stack">
@@ -2507,7 +2519,7 @@
               <li>后续每个值只与堆顶比较；更大才替换，重复值照常保留。</li>
               <li>读完执行 <code>finish</code>，原地整理成降序的 1,000 项。</li>
             </ol>
-            <p class="callout" style="margin-top: 11px;"><strong>结果回放：</strong>下方列表按名次静态展示；“回放数据来自正式程序菜单2”，不代替实际运行。</p>
+            <p class="callout" style="margin-top: 11px;"><strong>结果回放：</strong>运行菜单 2 可重新生成十亿项并核对结果。</p>
           </article>
         </aside>
       </div>
@@ -2618,7 +2630,7 @@
               </div>
             </div>
             <div class="diag-flow">
-              DFS 调用 <b data-bind="dfsCalls">—</b> 次 → 双门候选 <b data-bind="candNorth">—</b> + <b data-bind="candOther">—</b> → 互补比较 <b data-bind="pairComparisons">—</b> 次 → 命中 <b data-bind="pairNorm">—</b> 组
+              双门候选 <b data-bind="candNorth">—</b> + <b data-bind="candOther">—</b> → 互补比较 <b data-bind="pairComparisons">—</b> 次 → 命中 <b data-bind="pairNorm">—</b> 组
             </div>
             <p class="recompute-note" id="singleRecomputeNote"></p>
             <div class="callout red" id="singleNoSolution" style="margin-top: 9px;" hidden>
@@ -2767,7 +2779,7 @@ DFS(start, u, path, mask):
               </div>
             </div>
             <div class="diag-flow">
-              DFS 调用 <b data-bind="dfsCalls">—</b> 次 → 双门候选 <b data-bind="candNorth">—</b> + <b data-bind="candOther">—</b> → 互补比较 <b data-bind="pairComparisons">—</b> 次 → 命中 <b data-bind="pairNorm">—</b> 组
+              双门候选 <b data-bind="candNorth">—</b> + <b data-bind="candOther">—</b> → 互补比较 <b data-bind="pairComparisons">—</b> 次 → 命中 <b data-bind="pairNorm">—</b> 组
             </div>
             <p class="recompute-note" id="pairRecomputeNote"></p>
             <div class="callout red" id="pairNoSolution" style="margin-top: 9px;" hidden>
@@ -3222,18 +3234,9 @@ for a in northPaths:
         }
         $("topRows").innerHTML = rows.join("");
 
-        let tieMessage = "同分时考号越小优先级越高；堆顶固定对应整理后的第 10 名。";
-        for (let i = 1; i < sorted.length; i += 1) {
-          if (sorted[i - 1].cents === sorted[i].cents) {
-            const firstTicket = Math.min(sorted[i - 1].ticket, sorted[i].ticket);
-            const secondTicket = Math.max(sorted[i - 1].ticket, sorted[i].ticket);
-            tieMessage = `同分示例：${pad5(firstTicket)} 与 ${pad5(secondTicket)} 同为 ${fmtScore(sorted[i].cents)} 分，小考号 ${pad5(firstTicket)} 排在前面。`;
-            break;
-          }
-        }
-        $("tieNote").textContent = n === 0
-          ? "同分时考号越小优先级越高；候选未满 10 人时尚未建堆。"
-          : tieMessage;
+        $("heapNote").textContent = n < 10
+          ? "候选未满 10 人时尚未建堆。"
+          : "堆顶对应当前第 10 名。";
       }
 
       function renderHeapTimelineMarkers(currentIndex) {
@@ -3377,6 +3380,12 @@ for a in northPaths:
       // A2 扩展题：十亿取千完整结果回放
       // ====================================================================
       const billionValues = JSON.parse($("billion-data").textContent);
+      $("billionEnds").innerHTML = [
+        ["前三项", billionValues.slice(0, 3)],
+        ["末三项", billionValues.slice(-3)]
+      ].map(([label, values]) =>
+        `<div><b>${label}</b>${values.map(n => `<span>${n}</span>`).join("")}</div>`
+      ).join("");
       const billionFrequency = new Map();
       billionValues.forEach((value, index) => {
         if (!billionFrequency.has(value)) billionFrequency.set(value, []);
@@ -3703,7 +3712,6 @@ for a in northPaths:
         bindText("candNorth", fmtInt.format(result.northPaths.length));
         bindText("candOther", fmtInt.format(result.otherPaths.length));
         bindText("pairComparisons", fmtInt.format(result.comparisons));
-        bindText("dfsCalls", fmtInt.format(result.calls));
 
         $("singleRecomputeBadge").textContent = closed ? "封路重算" : "原图";
         $("pairRecomputeBadge").textContent = closed ? "封路重算" : "原图";

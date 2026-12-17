@@ -335,8 +335,8 @@ def main():
             "rows => rows.map(row => Array.from(row.cells).map(cell => cell.innerText.trim()))"
         )
         expect_eq([tuple(row) for row in rows], final_winners, "final top-10 rows")
-        tie_note = page.locator("#tieNote").inner_text()
-        assert_true("同分时考号越小优先级越高" in tie_note, f"tie note wrong: {tie_note}")
+        heap_note = page.locator("#heapNote").inner_text()
+        assert_true("堆顶对应当前第 10 名" in heap_note, f"heap note wrong: {heap_note}")
         expect_eq(
             page.locator("#heapStageBadge").inner_text(),
             "读取完成",
@@ -347,7 +347,7 @@ def main():
             "直接跳过",
             "final action badge",
         )
-        checker.mark("a2-final-results-and-tie-rule")
+        checker.mark("a2-final-results-and-threshold")
 
         needed_snapshots = {0, 1, 9, 10, 11, 12, 16, 18, 100, 5000, 6668, 8164, 8165, 10000}
         snapshots = make_heap_snapshots(needed_snapshots)
@@ -360,9 +360,6 @@ def main():
         }
         for n in sorted(needed_snapshots):
             set_input(page, "#heapSlider", n, "input")
-            if n == 18:
-                assert_true("小考号 00015 排在前面" in page.locator("#tieNote").inner_text(),
-                            "第 18 人与第 15 人同为 79.27 分，小考号应优先")
             snapshot = snapshots[n]
             expect_eq(
                 page.locator("#heapProcessed").inner_text().replace(",", ""),
@@ -573,9 +570,13 @@ def main():
             page.locator("#billionSortCheck").inner_text(), "通过", "billion sort check"
         )
         assert_true(
-            "回放数据来自正式程序菜单2" in page.locator("#panel-billion").inner_text(),
+            "数据来自已核验的千项基准" in page.locator("#panel-billion").inner_text(),
             "source label missing",
         )
+        ends = [int(v) for v in page.locator("#billionEnds span").all_inner_texts()]
+        expect_eq(ends, DATA[:3] + DATA[-3:], "billion first and last three")
+        assert_true(not page.locator("#billionGrid").is_visible(), "archive should start closed")
+        page.locator("#billionArchive summary").click()
         expect_eq(
             page.locator("#billionRange").inner_text(),
             "第 1–20 项 / 共 1,000 项",
@@ -1097,7 +1098,6 @@ def main():
                 ("candNorth", len(expected["north"])),
                 ("candOther", len(expected["other"])),
                 ("pairComparisons", expected["comparisons"]),
-                ("dfsCalls", expected["calls"]),
             ):
                 text = (
                     page.locator(f"[data-bind='{bind}']")

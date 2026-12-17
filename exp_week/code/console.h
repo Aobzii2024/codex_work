@@ -15,7 +15,7 @@ inline double micros(Clock::time_point start) {
 int choice();
 // 无参数、无返回值。模拟竞赛，展示前十名。
 void contest();
-// 无参数、无返回值。生成十亿项并完整展示前一千项。
+// 无参数、无返回值。处理十亿项，展示前千项中的前三项和末三项。
 void billion();
 // 无参数、无返回值。展示全部单次路线和搜索统计。
 void showSingles();

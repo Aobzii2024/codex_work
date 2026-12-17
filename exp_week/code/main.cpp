@@ -1,11 +1,15 @@
 #include "console.h"
 #include <iostream>
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 // 程序入口。无参数，正常退出返回 0，输入设备故障返回 1。
 int main() {
+#ifdef _WIN32
     SetConsoleCP(CP_UTF8);
     SetConsoleOutputCP(CP_UTF8);
+#endif
     std::cout << "\n  算法与数据结构设计    /    B240403    卜浩然    B24040307\n"
               << "  指导教师  柯昌博        南京邮电大学    计算机科学与技术系\n";
     for (;;) {
