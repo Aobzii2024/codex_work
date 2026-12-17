@@ -1,15 +1,24 @@
 #include "console.h"
 #include <iostream>
+#include <string_view>
 #ifdef _WIN32
 #include <windows.h>
 #endif
 
-// 程序入口。无参数，正常退出返回 0，输入设备故障返回 1。
-int main() {
+// 无参数时进入菜单；--full-top 运行十亿取千并输出完整排名。用法错误返回 2。
+int main(int argc, char* argv[]) {
 #ifdef _WIN32
     SetConsoleCP(CP_UTF8);
     SetConsoleOutputCP(CP_UTF8);
 #endif
+    if (argc > 1) {
+        if (argc == 2 && std::string_view(argv[1]) == "--full-top") {
+            billion(true);
+            return 0;
+        }
+        std::cerr << "用法：exp [--full-top]\n";
+        return 2;
+    }
     std::cout << "\n  算法与数据结构设计    /    B240403    卜浩然    B24040307\n"
               << "  指导教师  柯昌博        南京邮电大学    计算机科学与技术系\n";
     for (;;) {

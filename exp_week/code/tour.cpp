@@ -25,10 +25,10 @@ static std::string route(const Path& path, char separator = ' ') {
     return out.str();
 }
 
-// 显示搜索耗时，单位为微秒。与配对时间分开计量。
-static void searchStats(double elapsed) {
+// 显示 DFS 调用次数和搜索耗时。elapsed 以微秒计，不含配对。
+static void searchStats(int calls, double elapsed) {
     std::ostringstream line;  // 隔离浮点输出精度
-    line << "  搜索耗时 "
+    line << "  DFS 调用 " << calls << " 次    搜索耗时 "
          << std::fixed << std::setprecision(2) << elapsed << " 微秒\n";
     std::cout << line.str();
 }
@@ -51,7 +51,7 @@ void showSingles() {
     if (result.singles.empty()) std::cout << "  无可行的单次路线。\n";
     std::cout << "\n  单次 " << result.singles.size() << " 条，正反合并，"
               << 2 * result.singles.size() << " 种有向走法。\n";
-    searchStats(elapsed);
+    searchStats(result.calls, elapsed);
 }
 
 // 无参数、无返回值。两趟各有两个方向，交换先后不另计。
@@ -74,7 +74,7 @@ void showPairs() {
     if (result.pairs.empty()) std::cout << "  无可行的两次方案。\n";
     std::cout << "\n  两次 " << result.pairs.size() << " 组，正反合并，"
               << 4 * result.pairs.size() << " 种有向走法，两趟互换不另计。\n";
-    searchStats(searchUs);
+    searchStats(result.calls, searchUs);
     std::ostringstream line;  // 在局部流中控制配对耗时精度
     line << "  候选 " << result.northPaths.size() << " × " << result.otherPaths.size()
          << "    比较 " << result.comparisons << " 次    配对耗时 "

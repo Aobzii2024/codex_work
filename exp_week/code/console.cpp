@@ -1,6 +1,7 @@
 #include "console.h"
 #include "top.h"
 #include <algorithm>
+#include <cstddef>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -43,7 +44,8 @@ static void summary(const TopK& heap, int n, double elapsed) {
 
 // 无参数、无返回值。按考号依次生成成绩，计时覆盖生成、筛选与整理。
 void contest() {
-    std::cout << "\n  A2 万人选十  截断正态  种子 " << SEED << "\n" << std::flush;
+    std::cout << "\n  A2 万人选十  截断正态  种子 " << SEED << "\n"
+              << "  正在生成并筛选成绩，请稍候。\n" << std::flush;
     TopK heap(PLACES);             // 前十名使用的候选堆
     std::uint32_t state = SEED;    // 本次模拟的随机状态
     const auto start = Clock::now();  // 成绩生成之前的时刻
@@ -67,15 +69,23 @@ void contest() {
     summary(heap, PEOPLE, elapsed);
 }
 
-// 无参数、无返回值。仍然计算全部名次，只显示前千项的两端。
-void billion() {
-    std::cout << "\n  A2 十亿取千    种子 " << SEED << "\n" << std::flush;
+// 先完整筛选并排序，再根据 showAll 决定展示范围。输出耗时不计入算法时间。
+void billion(bool showAll) {
+    std::cout << "\n  A2 十亿取千    种子 " << SEED << "\n"
+              << "  正在生成并筛选十亿项，请稍候。\n" << std::flush;
     const auto start = Clock::now();  // 开始生成数据
     const TopK heap = streamTop(SEED, BILLION, KEEP);  // 已按降序整理的前千项
     const double elapsed = micros(start);  // 仅计生成、筛选和整理
     const auto& values = heap.data;
-    std::cout << "\n  前三项    " << values[0] << "  " << values[1] << "  " << values[2]
-              << "\n  末三项    " << values[KEEP - 3] << "  " << values[KEEP - 2]
-              << "  " << values[KEEP - 1] << '\n';
+    if (showAll) {
+        std::cout << "\n  名次           数值\n";
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            std::cout << "  " << std::setw(4) << i + 1 << "     " << values[i] << '\n';
+        }
+    } else {
+        std::cout << "\n  前三项    " << values[0] << "  " << values[1] << "  " << values[2]
+                  << "\n  末三项    " << values[KEEP - 3] << "  " << values[KEEP - 2]
+                  << "  " << values[KEEP - 1] << '\n';
+    }
     summary(heap, BILLION, elapsed);
 }
